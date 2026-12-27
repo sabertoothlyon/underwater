@@ -235,7 +235,7 @@ details.science strong{color:var(--ink)}
     </div>
 
     <div class="section">
-      <h2>Presets <span class="sub">Start here, then adjust below.</span></h2>
+      <h2>Presets <span class="sub">Matched to the UW Lightroom set. Start here, then adjust below.</span></h2>
       <div class="presets" id="presets"></div>
     </div>
 
@@ -289,7 +289,7 @@ details.science strong{color:var(--ink)}
     <details class="science">
       <summary>Why underwater shots go blue</summary>
       <p>Water absorbs light by color. <strong>Red goes first</strong> — largely gone within about 5&nbsp;m of water between sun, subject, and camera — then orange and yellow. Blue and green travel furthest, so deep or distant shots end up blue-green and washed out, with haze eating the contrast.</p>
-      <p>This tool reverses that as far as the file allows: it rebuilds the red channel from what green and blue recorded, rebalances white, cuts the haze, and puts contrast and saturation back.</p>
+      <p>This tool reverses that as far as the file allows: it rebuilds the red channel from what green and blue recorded, warms white balance until sand goes back to tan, cuts the haze, deepens blacks, adds clarity, and puts the color pop back — while the Purple guard desaturates purple/magenta so shadows stay neutral instead of going purple.</p>
       <p><strong>Honest limit:</strong> correction can only recover color that was recorded. Very deep, distant, or no-light shots may have almost no red data left — pushing Red restore further there adds noise and magenta, not real color. A torch or strobe held close puts the reds back at capture time, which no filter can fully match.</p>
     </details>
     <p class="privacy">Everything runs on this device — photos and video never upload anywhere.</p>
@@ -303,7 +303,7 @@ details.science strong{color:var(--ink)}
 <script>
 "use strict";
 /* ============================== state ============================== */
-var DEFAULTS = {red:0,temp:0,tint:0,dehaze:0,contrast:0,saturation:0,exposure:0,shadows:0,highlights:0,sharpness:0,vignette:0,depth:0};
+var DEFAULTS = {red:0,temp:0,tint:0,dehaze:0,contrast:0,saturation:0,exposure:0,shadows:0,highlights:0,sharpness:0,vignette:0,depth:0,blacks:0,purple:0};
 var params = Object.assign({}, DEFAULTS);
 var source = null;            // {kind:'sample'|'image'|'video', el, w, h, name}
 var comparePos = 0.5;         // fraction of width showing "before" on the left
@@ -312,19 +312,23 @@ var holdOriginal = false;
 var needsRender = true;
 var exporting = false;
 
+/* Tuned to match the UW Lightroom preset set (v6): warm white balance to
+   neutralize the blue cast, strong contrast/blacks/clarity, high
+   vibrance for color pop, but low magenta tint with purple/magenta
+   desaturation so shadows stay neutral instead of going purple. */
 var PRESETS = [
-  {id:"shallow", name:"Shallow Reef", sub:"snorkel · 3–8 m", sw:"linear-gradient(90deg,#2ee6c8,#ffd166,#ff7a59)",
-   p:{red:55,temp:25,tint:4,dehaze:35,contrast:18,saturation:28,exposure:5,shadows:15,highlights:-10,sharpness:35,vignette:12,depth:6}},
-  {id:"deep", name:"Deep Blue", sub:"wall · 15–30 m", sw:"linear-gradient(90deg,#0b4f7c,#1b8ac2,#ff7a59)",
-   p:{red:95,temp:45,tint:6,dehaze:55,contrast:24,saturation:36,exposure:12,shadows:26,highlights:-20,sharpness:40,vignette:18,depth:22}},
-  {id:"green", name:"Green Water", sub:"kelp · murky bays", sw:"linear-gradient(90deg,#1d7a5f,#7fc24d,#e8b4c8)",
-   p:{red:70,temp:32,tint:46,dehaze:48,contrast:22,saturation:30,exposure:8,shadows:18,highlights:-14,sharpness:38,vignette:14,depth:10}},
-  {id:"night", name:"Night / Torch", sub:"torch-lit subjects", sw:"linear-gradient(90deg,#0a1a33,#274b73,#ffb347)",
-   p:{red:34,temp:14,tint:0,dehaze:22,contrast:30,saturation:22,exposure:-4,shadows:-12,highlights:-36,sharpness:46,vignette:36,depth:8}},
-  {id:"gopro", name:"GoPro Wide", sub:"action cam punch", sw:"linear-gradient(90deg,#0e7fa8,#2ee6c8,#ffd166)",
-   p:{red:76,temp:30,tint:10,dehaze:46,contrast:20,saturation:42,exposure:8,shadows:20,highlights:-26,sharpness:56,vignette:8,depth:12}},
-  {id:"original", name:"Original", sub:"no correction", sw:"linear-gradient(90deg,#5b7d8c,#33505f)",
-   p:Object.assign({}, DEFAULTS)}
+  {id:"shallow", name:"Shallow Reef", sub:"UW 01 · snorkel 3–8 m", sw:"linear-gradient(90deg,#2ee6c8,#ffd166,#ff7a59)",
+   p:{red:60,temp:36,tint:2,dehaze:42,contrast:30,saturation:40,exposure:4,shadows:8,highlights:-14,sharpness:46,vignette:12,depth:6,blacks:34,purple:62}},
+  {id:"deep", name:"Deep Blue", sub:"UW 02 · wall 15–30 m", sw:"linear-gradient(90deg,#0b4f7c,#1b8ac2,#ff7a59)",
+   p:{red:92,temp:58,tint:4,dehaze:60,contrast:42,saturation:52,exposure:5,shadows:10,highlights:-22,sharpness:52,vignette:18,depth:22,blacks:48,purple:78}},
+  {id:"green", name:"Green Water", sub:"UW 03 · kelp · murky bays", sw:"linear-gradient(90deg,#1d7a5f,#7fc24d,#e8b4c8)",
+   p:{red:74,temp:48,tint:24,dehaze:54,contrast:36,saturation:46,exposure:6,shadows:10,highlights:-16,sharpness:50,vignette:14,depth:10,blacks:40,purple:72}},
+  {id:"night", name:"Night / Torch", sub:"UW 04 · torch-lit, blue kept", sw:"linear-gradient(90deg,#0a1a33,#274b73,#ffb347)",
+   p:{red:32,temp:16,tint:0,dehaze:26,contrast:40,saturation:30,exposure:-6,shadows:-8,highlights:-38,sharpness:54,vignette:38,depth:8,blacks:58,purple:55}},
+  {id:"gopro", name:"GoPro Wide", sub:"UW 05 · action cam punch", sw:"linear-gradient(90deg,#0e7fa8,#2ee6c8,#ffd166)",
+   p:{red:82,temp:50,tint:6,dehaze:52,contrast:38,saturation:58,exposure:6,shadows:12,highlights:-28,sharpness:64,vignette:8,depth:12,blacks:42,purple:70}},
+  {id:"auto", name:"Auto Base", sub:"UW 06 · gentle start", sw:"linear-gradient(90deg,#159b85,#ffd166,#ff7a59)",
+   p:{red:66,temp:42,tint:3,dehaze:47,contrast:34,saturation:44,exposure:6,shadows:10,highlights:-18,sharpness:48,vignette:12,depth:10,blacks:38,purple:68}}
 ];
 
 var SLIDERS = [
@@ -333,14 +337,16 @@ var SLIDERS = [
   {key:"temp", label:"White balance", min:-100, max:100, cls:"temp", fmt:function(v){return (v>0?"warm ":"")+v}},
   {key:"tint", label:"Tint", min:-100, max:100, fmt:function(v){return (v>0?"magenta ":v<0?"green ":"")+v}},
   {key:"saturation", label:"Saturation", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
+  {key:"purple", label:"Purple guard", min:0, max:100, fmt:function(v){return v+"%"}},
   {group:"Light & haze"},
   {key:"dehaze", label:"Dehaze", min:0, max:100, fmt:function(v){return v+"%"}},
   {key:"exposure", label:"Exposure", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+(v/100).toFixed(2)+" EV"}},
   {key:"shadows", label:"Shadows", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
   {key:"highlights", label:"Highlights", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
   {key:"contrast", label:"Contrast", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
+  {key:"blacks", label:"Blacks", min:0, max:100, fmt:function(v){return v+"%"}},
   {group:"Detail"},
-  {key:"sharpness", label:"Sharpness", min:0, max:100, fmt:function(v){return v+"%"}},
+  {key:"sharpness", label:"Clarity", min:0, max:100, fmt:function(v){return v+"%"}},
   {key:"vignette", label:"Vignette", min:0, max:100, fmt:function(v){return v+"%"}}
 ];
 
@@ -360,29 +366,40 @@ var FRAG=[
 "varying vec2 v_uv;",
 "uniform sampler2D u_tex;",
 "uniform vec2 u_texel;",
-"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original;",
+"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_purple;",
 "float luma(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}",
 "void main(){",
 "  vec3 orig=texture2D(u_tex,v_uv).rgb;",
 "  vec3 c=orig;",
-"  /* unsharp mask */",
+"  float origLuma=luma(orig);",
+"  /* clarity: fine unsharp plus wider local contrast, strongest in midtones */",
 "  if(u_sharp>0.001){",
-"    vec3 blur=(texture2D(u_tex,v_uv+vec2(u_texel.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(u_texel.x,0.)).rgb",
-"              +texture2D(u_tex,v_uv+vec2(0.,u_texel.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,u_texel.y)).rgb)*0.25;",
-"    c=c+(c-blur)*u_sharp*1.4;",
+"    vec2 tn=u_texel*1.5; vec2 tf=u_texel*7.0;",
+"    vec3 blurNear=(texture2D(u_tex,v_uv+vec2(tn.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(tn.x,0.)).rgb",
+"              +texture2D(u_tex,v_uv+vec2(0.,tn.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,tn.y)).rgb)*0.25;",
+"    vec3 blurFar=(texture2D(u_tex,v_uv+vec2(tf.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(tf.x,0.)).rgb",
+"              +texture2D(u_tex,v_uv+vec2(0.,tf.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,tf.y)).rgb)*0.25;",
+"    float midMask=0.35+0.65*clamp(1.0-abs(origLuma-0.5)*2.0,0.0,1.0);",
+"    c=c+(c-blurNear)*u_sharp*0.85+(c-blurFar)*u_sharp*0.5*midMask;",
 "  }",
-"  /* red-channel compensation: rebuild red from green/blue, scaled by depth */",
-"  float redAmt=clamp(u_red+u_depth*0.6,0.0,1.7);",
-"  c.r*=1.0+redAmt*1.35;",
-"  c.r=mix(c.r,max(c.r,c.g*0.80),clamp(redAmt*0.20,0.0,0.32));",
-"  c.g*=1.0+redAmt*0.04;",
-"  c.b*=1.0-redAmt*0.10;",
-"  /* white balance: temp warm/cool, tint magenta/green */",
-"  c.r*=1.0+u_temp*0.22; c.b*=1.0-u_temp*0.22;",
-"  c.g*=1.0-u_tint*0.16; c.r*=1.0+u_tint*0.07; c.b*=1.0+u_tint*0.07;",
-"  /* dehaze: subtract blue-green water veil, restore contrast */",
-"  vec3 veil=vec3(0.05,0.20,0.27);",
-"  c=(c-veil*u_dehaze*0.55)/max(1.0-u_dehaze*0.42,0.35);",
+"  /* red-channel compensation: rebuild red from green/blue, scaled by depth.",
+"     Eased off in the shadows, where full-strength red gain is what turns",
+"     dark coral and rock purple/magenta. */",
+"  float redAmt=clamp(u_red+u_depth*0.5,0.0,1.45);",
+"  redAmt*=0.30+0.70*smoothstep(0.04,0.55,origLuma);",
+"  c.r*=1.0+redAmt*1.25;",
+"  c.r=mix(c.r,max(c.r,c.g*0.78),clamp(redAmt*0.19,0.0,0.26));",
+"  c.g*=1.0+redAmt*0.02;",
+"  c.b*=1.0-redAmt*0.12;",
+"  /* white balance: temp warm enough to neutralize the blue cast and bring",
+"     sand back to tan; tint kept gentle so it cannot purple the shadows */",
+"  c.r*=1.0+u_temp*0.26; c.b*=1.0-u_temp*0.28;",
+"  c.g*=1.0-u_tint*0.11; c.r*=1.0+u_tint*0.04; c.b*=1.0+u_tint*0.04;",
+"  /* dehaze: subtract blue-green water veil, restore contrast. The veil is",
+"     scaled by brightness so it does not crush green/blue out of shadows. */",
+"  vec3 veil=vec3(0.05,0.21,0.28);",
+"  float veilF=clamp(origLuma*1.7,0.0,1.0);",
+"  c=(c-veil*u_dehaze*0.55*(0.35+0.65*veilF))/max(1.0-u_dehaze*0.42*(0.55+0.45*veilF),0.35);",
 "  /* exposure */",
 "  c*=pow(2.0,u_exposure);",
 "  /* shadows / highlights */",
@@ -391,14 +408,35 @@ var FRAG=[
 "  float highMask=pow(clamp(l,0.0,1.0),2.0);",
 "  c+=u_shadows*0.38*shadowMask;",
 "  c+=u_highlights*0.34*highMask;",
+"  /* blacks: deepen the dark end for depth, highlights untouched */",
+"  c-=u_blacks*0.16*pow(1.0-clamp(c,vec3(0.0),vec3(1.0)),vec3(2.0));",
 "  /* contrast S-curve */",
 "  c=mix(c,c*c*(3.0-2.0*c),clamp(u_contrast,0.0,1.0)*0.55);",
 "  c=(c-0.5)*(1.0+u_contrast*0.45)+0.5;",
-"  /* saturation + vibrance (boost muted colors more) */",
+"  /* saturation + vibrance: muted colors pop hardest; bright near-neutrals",
+"     (sand) and deep shadows are protected so they stay neutral */",
 "  float g=luma(c);",
 "  float satNow=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));",
-"  float vib=1.0+u_sat*(1.15-satNow*0.8);",
+"  float hiProtect=clamp((g-0.62)/0.38,0.0,1.0);",
+"  float shadowProtect=pow(clamp(1.0-origLuma*2.0,0.0,1.0),1.2);",
+"  float vib=1.0+u_sat*(1.32-satNow*0.85)*(1.0-0.45*hiProtect)*(1.0-0.45*shadowProtect);",
 "  c=mix(vec3(g),c,vib);",
+"  /* purple guard: desaturate purple/magenta (judged on both the original",
+"     and corrected hue) plus a general shadow desaturation, so shadows go",
+"     neutral instead of purple; gentle aqua/green pull-back alongside */",
+"  if(u_purple>0.001){",
+"    float pMask=max(clamp((min(c.r,c.b)-c.g)*4.0,0.0,1.0),",
+"                    clamp((min(orig.r,orig.b)-orig.g)*5.0,0.0,1.0)*0.9);",
+"    float pl=luma(clamp(c,0.0,1.0));",
+"    float pAmt=clamp(u_purple*pMask*(0.25+0.75*pow(1.0-pl,1.5)),0.0,0.85);",
+"    float sAmt=u_purple*0.40*pow(clamp(1.0-origLuma*2.2,0.0,1.0),1.2);",
+"    c=mix(c,vec3(pl),max(pAmt,sAmt));",
+"    float aMask=(c.b>c.r)?clamp((c.g-max(c.r,c.b))*3.0,0.0,1.0):0.0;",
+"    c=mix(c,vec3(luma(clamp(c,0.0,1.0))),u_purple*0.30*aMask);",
+"    /* soft cap so boosted reds cannot run away from green/blue in shadows */",
+"    float redCap=max(c.g,c.b)*1.75+0.06;",
+"    if(c.r>redCap) c.r=mix(c.r,redCap+(c.r-redCap)*0.25,u_purple);",
+"  }",
 "  /* soft highlight rolloff so boosted reds don't clip harshly */",
 "  c=c/(1.0+max(c-1.0,0.0)*0.65);",
 "  /* vignette */",
@@ -433,7 +471,7 @@ var gl=null, prog=null, tex=null, uni={}, glOK=false;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  ["u_tex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original"]
+  ["u_tex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple"]
     .forEach(function(n){uni[n]=gl.getUniformLocation(prog,n)});
   glOK=true;
 })();
@@ -474,11 +512,13 @@ function render(compareOverride){
     gl.uniform1f(uni.u_depth,1-Math.exp(-params.depth/13));
     gl.uniform1f(uni.u_compare,cmp);
     gl.uniform1f(uni.u_original,holdOriginal?1:0);
+    gl.uniform1f(uni.u_blacks,params.blacks/100);
+    gl.uniform1f(uni.u_purple,params.purple/100);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }else if(ctx2d){
     var p=params;
     var warm=Math.max(0,p.temp)/160+Math.max(0,p.red)/260;
-    ctx2d.filter="saturate("+(1+p.saturation/100+p.dehaze/220)+") contrast("+(1+p.contrast/160+p.dehaze/260)+") brightness("+(1+p.exposure/220+p.shadows/500)+") sepia("+Math.min(.65,warm)+")";
+    ctx2d.filter="saturate("+(1+p.saturation/85+p.dehaze/220)+") contrast("+(1+p.contrast/140+p.dehaze/260+p.blacks/320)+") brightness("+(1+p.exposure/220+p.shadows/500-p.blacks/900)+") sepia("+Math.min(.65,warm)+")";
     ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);
     ctx2d.filter="none";
     if(cmp>0||holdOriginal){
@@ -843,17 +883,19 @@ function analyze(apply){
   function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
   var greenExcess=mg-Math.max(mr,mb);
   params={
-    red:      Math.round(clamp(deficit*95,8,95)),
-    temp:     Math.round(clamp((mb-mr)*130,0,62)),
-    tint:     Math.round(clamp(greenExcess*190,-10,55)),
-    dehaze:   Math.round(clamp(p5*190+deficit*26,10,72)),
-    contrast: Math.round(clamp((0.82-(p95-p5))*46,4,34)),
-    saturation:Math.round(clamp((0.30-msat)*95,8,44)),
-    exposure: Math.round(clamp((0.46-meanL)*85,-22,34)),
-    shadows:  Math.round(clamp((0.34-p5)*55,0,34)),
-    highlights:Math.round(clamp((0.92-p95)*-60,-34,0)),
-    sharpness:38,
+    red:      Math.round(clamp(deficit*105,10,98)),
+    temp:     Math.round(clamp((mb-mr)*150,4,68)),
+    tint:     Math.round(clamp(greenExcess*110,-6,26)),
+    dehaze:   Math.round(clamp(p5*200+deficit*30,14,74)),
+    contrast: Math.round(clamp((0.84-(p95-p5))*52,14,40)),
+    saturation:Math.round(clamp((0.32-msat)*110,16,52)),
+    exposure: Math.round(clamp((0.46-meanL)*80,-18,30)),
+    shadows:  Math.round(clamp((0.32-p5)*45,0,24)),
+    highlights:Math.round(clamp((0.92-p95)*-65,-36,-6)),
+    sharpness:48,
     vignette:12,
+    blacks:   40,
+    purple:   70,
     depth:    Math.round(clamp(deficit*22,2,28)*2)/2
   };
   clearActivePreset();syncSliders();requestRender();
@@ -864,7 +906,10 @@ $("autoBtn").addEventListener("click",function(){
   if(source&&source.kind==="video"&&video.readyState<2){toast("Give the video a moment to load a frame first.",true);return}
   analyze(true);
 });
-$("resetBtn").addEventListener("click",function(){applyPreset(PRESETS[5]);toast("Back to the original — no correction applied.")});
+$("resetBtn").addEventListener("click",function(){
+  params=Object.assign({},DEFAULTS);clearActivePreset();syncSliders();requestRender();
+  toast("Back to the original — no correction applied.");
+});
 
 /* ============================== video transport ============================== */
 var ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>';
