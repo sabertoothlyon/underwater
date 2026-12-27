@@ -5,254 +5,126 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<title>Underwater Photo Fix</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Underwater Photo Fix v2</title>
 <style>
-:root{
-  --bg:#05202f; --bg2:#07304a; --panel:#0a2c40; --panel2:#0d3850;
-  --ink:#eaf6f8; --muted:#9fc3cf; --faint:#6f9aab;
-  --aqua:#2ee6c8; --aqua-dim:#159b85; --coral:#ff7a59; --sand:#ffd166;
-  --line:rgba(159,195,207,.18); --radius:16px;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0; color:var(--ink);
-  font-family:"Outfit",system-ui,-apple-system,sans-serif;
-  background:
-    radial-gradient(1100px 500px at 85% -10%, rgba(46,230,200,.14), transparent 60%),
-    radial-gradient(900px 600px at -10% 0%, rgba(20,110,160,.35), transparent 60%),
-    linear-gradient(180deg,var(--bg2),var(--bg) 340px);
-  min-height:100dvh;
-  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-}
-button,input,select{font:inherit}
-button{min-height:40px;cursor:pointer}
-:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
-
-.layout{max-width:1320px;margin:0 auto;padding:14px 14px 34px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-.layout>*{min-width:0}
-@media(min-width:980px){
-  .layout{grid-template-columns:minmax(0,1fr) 368px;align-items:start;padding:20px 22px 40px}
-  .stage-col{position:sticky;top:16px}
-}
-
-/* ---------- stage ---------- */
+:root{--bg:#05202f;--bg2:#07304a;--panel:#0a2c40;--panel2:#0d3850;--ink:#eaf6f8;--muted:#9fc3cf;--faint:#6f9aab;--aqua:#2ee6c8;--aqua-dim:#159b85;--coral:#ff7a59;--line:rgba(159,195,207,.18)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(1100px 500px at 85% -10%,rgba(46,230,200,.14),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 340px);min-height:100dvh}
+button,input{font:inherit}button{min-height:40px;cursor:pointer}:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.layout{max-width:1320px;margin:0 auto;padding:16px 14px 36px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:980px){.layout{grid-template-columns:minmax(0,1fr) 368px;align-items:start;padding:20px 22px 40px}.stage-col{position:sticky;top:16px}}
 .stage-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.stage-head h1{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(22px,4.5vw,32px);line-height:1.05;margin:0;font-weight:700;letter-spacing:.01em}
-.stage-head h1 .warm{color:var(--coral)}
-.stage-head p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:46ch}
-.btn{
-  display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
-  background:var(--panel2);color:var(--ink);border-radius:999px;padding:9px 16px;
-  font-weight:600;font-size:14.5px;transition:background .15s,transform .1s;
-}
-.btn:hover{background:#11425f}
-.btn:active{transform:scale(.98)}
-.btn svg{width:17px;height:17px;flex:none}
-.btn.primary{background:linear-gradient(135deg,#ff8a66,var(--coral));border-color:transparent;color:#2b0f08}
-.btn.primary:hover{filter:brightness(1.07)}
+h1{font-size:clamp(22px,4.5vw,32px);line-height:1.05;margin:0}h1 .warm{color:var(--coral)}
+.stage-head p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:48ch}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:600;font-size:14.5px}
+.btn:hover{background:#11425f}.btn.primary{background:linear-gradient(135deg,#ff8a66,var(--coral));border-color:transparent;color:#2b0f08}
 .btn.aqua{background:linear-gradient(135deg,#3df0d2,var(--aqua-dim));border-color:transparent;color:#03251f}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-
-.stage{
-  position:relative;background:#02141f;border:1px solid var(--line);border-radius:20px;
-  min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  box-shadow:0 24px 60px rgba(0,0,0,.45);
-}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stage{position:relative;background:#02141f;border:1px solid var(--line);border-radius:20px;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .stage.dragging{outline:2px dashed var(--aqua);outline-offset:-10px}
-.canvas-wrap{position:relative;line-height:0;width:100%;min-width:0;touch-action:pan-y;cursor:ew-resize}
+.canvas-wrap{position:relative;line-height:0;width:100%;margin:0 auto;touch-action:pan-y;cursor:ew-resize}
 canvas#gl{display:block;width:100%;height:auto}
-
-.tag{
-  position:absolute;top:10px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;
-  letter-spacing:.04em;line-height:1.5;background:rgba(2,20,31,.72);color:#cfeef2;pointer-events:none;transition:opacity .2s;
-}
+.tag{position:absolute;top:10px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(2,20,31,.72);color:#cfeef2;pointer-events:none}
 .tag.before{left:10px}.tag.after{right:10px;color:var(--aqua)}
-.compare-line{
-  position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.9);
-  box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;transform:translateX(-1px);
-}
-.compare-knob{
-  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  width:38px;height:38px;border-radius:50%;background:rgba(2,20,31,.82);
-  border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;
-}
-.compare-knob svg{width:20px;height:20px}
-.drop-hint{
-  position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;
-  background:rgba(3,32,47,.82);font-family:"Bricolage Grotesque",sans-serif;font-size:24px;padding:20px;z-index:3;
-}
+.compare-line{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;transform:translateX(-1px)}
+.compare-knob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:rgba(2,20,31,.82);border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.drop-hint{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,32,47,.82);font-size:24px;font-weight:700;z-index:3}
 .stage.dragging .drop-hint{display:flex}
-
 .stage-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.file-info{color:var(--muted);font-size:13px;margin-right:auto;flex:1 1 170px;min-width:0;overflow-wrap:anywhere;max-width:100%}
-.chip-btn{
-  border:1px solid var(--line);background:rgba(13,56,80,.6);color:var(--ink);
-  border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:500;min-height:38px;user-select:none;-webkit-user-select:none;
-}
+.file-info{color:var(--muted);font-size:13px;margin-right:auto;flex:1 1 170px;overflow-wrap:anywhere}
+.chip-btn{border:1px solid var(--line);background:rgba(13,56,80,.6);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:13.5px;min-height:38px;user-select:none}
 .chip-btn[aria-pressed="true"]{background:var(--aqua);color:#03251f;border-color:transparent;font-weight:600}
-
-/* video transport */
 .transport{display:none;gap:10px;align-items:center;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
-.transport.on{display:flex}
-.transport .tbtn{width:42px;height:42px;min-height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
-.transport .tbtn svg{width:18px;height:18px}
-.transport input[type=range]{flex:1;min-width:60px}
-.time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-
-/* ---------- controls ---------- */
+.transport.on{display:flex}.transport .tbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);flex:none}
+.transport input[type=range]{flex:1;min-width:60px}.time{font-size:13px;color:var(--muted);white-space:nowrap}
 .panel{background:linear-gradient(180deg,rgba(13,56,80,.85),rgba(10,44,64,.9));border:1px solid var(--line);border-radius:20px;padding:16px}
-.panel h2{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;margin:0 0 10px;font-weight:700}
-.panel h2 .sub{font-family:"Outfit",sans-serif;font-weight:400;font-size:12.5px;color:var(--faint);display:block;margin-top:2px}
-.section{margin-bottom:20px}
-.section:last-child{margin-bottom:0}
-.top-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
-.top-actions .btn{justify-content:center}
-
+.panel h2{font-size:16px;margin:0 0 10px}.panel h2 .sub{font-weight:400;font-size:12.5px;color:var(--faint);display:block;margin-top:2px}
+.section{margin-bottom:20px}.section:last-child{margin-bottom:0}
+.top-actions,.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.top-actions .btn,.export-grid .btn{justify-content:center}
 .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.preset{
-  border:1px solid var(--line);background:rgba(5,32,47,.55);color:var(--ink);border-radius:14px;
-  padding:10px 6px 9px;text-align:center;min-height:64px;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;
-  font-size:13px;font-weight:600;line-height:1.15;transition:border-color .15s,background .15s;
-}
-.preset small{font-weight:400;color:var(--faint);font-size:11px;line-height:1.2}
-.preset .swatch{width:26px;height:8px;border-radius:99px}
-.preset:hover{border-color:rgba(46,230,200,.55)}
+.preset{border:1px solid var(--line);background:rgba(5,32,47,.55);color:var(--ink);border-radius:14px;padding:10px 6px;text-align:center;min-height:64px;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;font-size:13px;font-weight:600;line-height:1.15}
+.preset small{font-weight:400;color:var(--faint);font-size:11px}.preset .swatch{width:26px;height:8px;border-radius:99px}
 .preset.active{border-color:var(--aqua);background:rgba(46,230,200,.13)}
-.preset.active small{color:var(--muted)}
-
 .depth-box{background:rgba(5,32,47,.55);border:1px solid var(--line);border-radius:14px;padding:12px 14px 10px}
-.depth-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.depth-top label{font-weight:600;font-size:14.5px}
-.depth-val{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;color:var(--aqua)}
+.depth-top{display:flex;justify-content:space-between;align-items:baseline}.depth-val{font-size:20px;color:var(--aqua);font-weight:700}
 .depth-note{color:var(--muted);font-size:12.5px;margin:2px 0 0;min-height:2.4em}
-.depth-scale{display:flex;justify-content:space-between;color:var(--faint);font-size:11px;margin-top:2px}
-
-.slider-row{display:grid;grid-template-columns:104px minmax(0,1fr) 58px;align-items:center;gap:10px;padding:3px 0}
-.slider-row label{font-size:13.5px;color:#d7edf1}
-.slider-row output{font-size:11.5px;white-space:nowrap;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;cursor:pointer;margin:0}
+.slider-row{display:grid;grid-template-columns:118px minmax(0,1fr) 52px;align-items:center;gap:10px;padding:2px 0}
+.slider-row label{font-size:13.5px}.slider-row output{font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;cursor:pointer;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:99px;background:linear-gradient(90deg,var(--aqua-dim),rgba(159,195,207,.3))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--aqua-dim);margin-top:-8.5px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--aqua-dim);margin-top:-8.5px}
 input[type=range]::-moz-range-track{height:5px;border-radius:99px;background:rgba(159,195,207,.35)}
 input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:#fff;border:2px solid var(--aqua-dim)}
 input[type=range].coral::-webkit-slider-runnable-track{background:linear-gradient(90deg,#b23a1e,var(--coral))}
-input[type=range].coral::-webkit-slider-thumb{border-color:var(--coral)}
-input[type=range].temp::-webkit-slider-runnable-track{background:linear-gradient(90deg,#3a7bd5,#cfd8dc,#ffb347)}
+input[type=range].blue::-webkit-slider-runnable-track{background:linear-gradient(90deg,#155e8a,#2ea8e6)}
 .group-title{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin:14px 0 4px}
-.group-title:first-of-type{margin-top:2px}
-
 .analysis{display:none;background:rgba(5,32,47,.55);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
-.analysis.on{display:block}
-.analysis .bars{display:grid;gap:5px;margin-top:6px}
+.analysis.on{display:block}.bars{display:grid;gap:5px;margin-top:6px}
 .bar-row{display:grid;grid-template-columns:14px 1fr 36px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
-.bar-track{height:8px;border-radius:99px;background:rgba(159,195,207,.15);overflow:hidden}
-.bar-fill{height:100%;border-radius:99px}
-.analysis p{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
-
-.export-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}
-.export-grid .btn{justify-content:center}
+.bar-track{height:8px;border-radius:99px;background:rgba(159,195,207,.15);overflow:hidden}.bar-fill{height:100%}
+.analysis p{margin:8px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
 .export-note{font-size:12.5px;color:var(--muted);margin:9px 0 0;line-height:1.45}
-.progress{display:none;margin-top:10px}
-.progress.on{display:block}
+.progress{display:none;margin-top:10px}.progress.on{display:block}
 .progress .track{height:9px;border-radius:99px;background:rgba(159,195,207,.18);overflow:hidden}
-.progress .fill{height:100%;width:0;background:linear-gradient(90deg,var(--aqua-dim),var(--aqua));border-radius:99px;transition:width .25s}
+.progress .fill{height:100%;width:0;background:var(--aqua);transition:width .25s}
 .progress p{font-size:12.5px;color:var(--muted);margin:6px 0 8px}
-
-details.science{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
-details.science summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
-details.science p{color:var(--muted);font-size:13.5px;line-height:1.55;margin:8px 0}
-details.science strong{color:var(--ink)}
+details{border-top:1px solid var(--line);padding-top:12px}summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);font-size:13.5px;line-height:1.55}
 .privacy{color:var(--faint);font-size:12.5px;margin:14px 0 0;text-align:center}
-
-#toast{
-  position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  transform:translate(-50%,16px);background:#eaf6f8;color:#07304a;border-radius:14px;
-  padding:12px 18px;font-size:14px;font-weight:500;max-width:min(92vw,480px);text-align:center;
-  box-shadow:0 16px 44px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:50;
-}
-#toast.show{opacity:1;transform:translate(-50%,0)}
-#toast.error{background:#ffe3da;color:#6e1f0c}
-.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,16px);background:#eaf6f8;color:#07304a;border-radius:14px;padding:12px 18px;font-size:14px;font-weight:500;max-width:min(92vw,480px);text-align:center;box-shadow:0 16px 44px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.25s;z-index:50}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.error{background:#ffe3da;color:#6e1f0c}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
 <div class="layout">
-
   <div class="stage-col">
     <div class="stage-head">
       <div>
-        <h1>Bring back the <span class="warm">reds</span> the ocean took.</h1>
-        <p>Drop in a dive photo or video. One tap restores the color water absorbed — then fine-tune it like a dive light.</p>
+        <h1>Bring back the <span class="warm">reds</span>, keep the blue.</h1>
+        <p>Drop in a dive photo or video. V2 warms the subject and sand while leaving the water blue — no more crushed navy shadows.</p>
       </div>
-      <button class="btn primary" id="openBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-        Open photo / video
-      </button>
+      <button class="btn primary" id="openBtn" type="button">Open photo / video</button>
     </div>
-
     <div class="stage" id="stage">
       <div class="canvas-wrap" id="canvasWrap" title="Drag to move the before / after split">
         <canvas id="gl" width="1280" height="853" aria-label="Corrected preview. Drag sideways to compare before and after."></canvas>
         <span class="tag before" id="tagBefore">Before</span>
         <span class="tag after" id="tagAfter">After</span>
-        <div class="compare-line" id="compareLine">
-          <div class="compare-knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-5 6 5 6M15 6l5 6-5 6"/></svg></div>
-        </div>
+        <div class="compare-line" id="compareLine"><div class="compare-knob">&harr;</div></div>
       </div>
       <div class="drop-hint">Drop it in the water</div>
     </div>
-
     <div class="transport" id="transport">
       <button class="tbtn" id="playBtn" type="button" aria-label="Play or pause video"></button>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Video position">
       <span class="time" id="timeLabel">0:00 / 0:00</span>
       <button class="tbtn" id="muteBtn" type="button" aria-label="Mute or unmute video"></button>
     </div>
-
     <div class="stage-bar">
-      <span class="file-info" id="fileInfo">Sample reef</span>
+      <span class="file-info" id="fileInfo">Sample scene</span>
       <button class="chip-btn" id="splitBtn" type="button" aria-pressed="true">Split compare</button>
       <button class="chip-btn" id="holdBtn" type="button">Hold for original</button>
-      <button class="chip-btn" id="sampleBtn" type="button">Sample reef</button>
+      <button class="chip-btn" id="sampleBtn" type="button">Sample</button>
     </div>
   </div>
 
   <aside class="panel" aria-label="Correction controls">
     <div class="section top-actions">
-      <button class="btn aqua" id="autoBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5L8 21H3v-5L15 4Z"/><path d="m13 6 5 5M19 2v3M22 5h-3M5 2v2"/></svg>
-        Auto fix
-      </button>
-      <button class="btn" id="resetBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-        Reset
-      </button>
+      <button class="btn aqua" id="autoBtn" type="button">Auto fix</button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
     </div>
-
     <div class="section">
-      <h2>Presets <span class="sub">Matched to the UW Lightroom set. Start here, then adjust below.</span></h2>
+      <h2>Presets <span class="sub">Gentler than v1, and depth no longer double-counts red.</span></h2>
       <div class="presets" id="presets"></div>
     </div>
-
     <div class="section">
       <div class="depth-box">
-        <div class="depth-top">
-          <label for="depth">Depth of the shot</label>
-          <span class="depth-val" id="depthVal">6 m</span>
-        </div>
-        <input type="range" id="depth" min="0" max="40" step="0.5" value="6" aria-label="Depth in metres">
-        <div class="depth-scale"><span>surface</span><span>10 m</span><span>20 m</span><span>30 m</span><span>40 m</span></div>
+        <div class="depth-top"><label for="depth">Depth of the shot</label><span class="depth-val" id="depthVal">8 m</span></div>
+        <input type="range" id="depth" min="0" max="40" step="0.5" value="8" aria-label="Depth in metres">
         <p class="depth-note" id="depthNote"></p>
       </div>
     </div>
-
     <div class="section" id="sliders"></div>
-
     <div class="section analysis" id="analysis">
       <h2 style="margin:0">What the camera recorded</h2>
       <div class="bars">
@@ -262,21 +134,14 @@ details.science strong{color:var(--ink)}
       </div>
       <p id="analysisText"></p>
     </div>
-
     <div class="section">
       <h2>Export</h2>
       <div class="export-grid" id="photoExport">
-        <button class="btn primary" id="jpgBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
-          Save JPG
-        </button>
+        <button class="btn primary" id="jpgBtn" type="button">Save JPG</button>
         <button class="btn" id="pngBtn" type="button">Save PNG</button>
       </div>
       <div class="export-grid" id="videoExport" style="display:none;grid-template-columns:1fr">
-        <button class="btn primary" id="videoBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"/></svg>
-          Export corrected video
-        </button>
+        <button class="btn primary" id="videoBtn" type="button">Export corrected video</button>
       </div>
       <div class="progress" id="exportProgress">
         <div class="track"><div class="fill" id="exportFill"></div></div>
@@ -285,176 +150,145 @@ details.science strong{color:var(--ink)}
       </div>
       <p class="export-note" id="exportNote">Photos export at full resolution where the device allows it. The original file is never changed.</p>
     </div>
-
-    <details class="science">
-      <summary>Why underwater shots go blue</summary>
-      <p>Water absorbs light by color. <strong>Red goes first</strong> — largely gone within about 5&nbsp;m of water between sun, subject, and camera — then orange and yellow. Blue and green travel furthest, so deep or distant shots end up blue-green and washed out, with haze eating the contrast.</p>
-      <p>This tool reverses that as far as the file allows: it rebuilds the red channel from what green and blue recorded, warms white balance until sand goes back to tan, cuts the haze, deepens blacks, adds clarity, and puts the color pop back — while the Purple guard desaturates purple/magenta so shadows stay neutral instead of going purple.</p>
-      <p><strong>Honest limit:</strong> correction can only recover color that was recorded. Very deep, distant, or no-light shots may have almost no red data left — pushing Red restore further there adds noise and magenta, not real color. A torch or strobe held close puts the reds back at capture time, which no filter can fully match.</p>
+    <details>
+      <summary>What changed in v2</summary>
+      <p><strong>Linear light.</strong> Correction happens in linear RGB, not gamma space, so shadow math stops crushing the weakest channel.</p>
+      <p><strong>Masked white balance.</strong> Gains are estimated from bright, unclipped pixels (sand, white bellies) and applied at full strength there, but only partially in dark blue water. The subject warms up; the water stays blue.</p>
+      <p><strong>Additive red reconstruction</strong> from the green-minus-red deficit, instead of multiplying a near-zero red channel.</p>
+      <p><strong>Luminance-only tone.</strong> Exposure, contrast, blacks, shadows and highlights move luminance and are applied back as an RGB ratio, preserving hue. No per-channel S-curves.</p>
+      <p><strong>Clarity last, luminance-only</strong>, plus a subtle split-tone: blue-teal shadows, warm highlights.</p>
+      <p><strong>Honest limit:</strong> brightness is a proxy for distance. A dark reef against bright surface water can fool the mask — use Keep water blue and White balance to steer it. RAW files would help more than any slider.</p>
     </details>
     <p class="privacy">Everything runs on this device — photos and video never upload anywhere.</p>
   </aside>
 </div>
-
 <input type="file" id="fileInput" class="sr-only" accept="image/*,video/*,.heic,.heif,.mov,.mp4,.webm">
 <video id="videoEl" playsinline loop preload="auto" style="display:none"></video>
 <div id="toast" role="status" aria-live="polite"></div>
-
 <script>
 "use strict";
-/* ============================== state ============================== */
-var DEFAULTS = {red:0,temp:0,tint:0,dehaze:0,contrast:0,saturation:0,exposure:0,shadows:0,highlights:0,sharpness:0,vignette:0,depth:0,blacks:0,purple:0};
-var params = Object.assign({}, DEFAULTS);
-var source = null;            // {kind:'sample'|'image'|'video', el, w, h, name}
-var comparePos = 0.5;         // fraction of width showing "before" on the left
-var splitOn = true;
-var holdOriginal = false;
-var needsRender = true;
-var exporting = false;
+var DEFAULTS={red:0,wb:0,warmth:0,tint:0,blueKeep:70,dehaze:0,contrast:0,saturation:0,exposure:0,shadows:0,highlights:0,sharpness:0,vignette:0,depth:8,blacks:0};
+var params=Object.assign({},DEFAULTS);
+var source=null,comparePos=0.5,splitOn=true,holdOriginal=false,needsRender=true,exporting=false;
+var gains=[1,1,1],medianLum=0.18,analysisInfo=null;
 
-/* Tuned to match the UW Lightroom preset set (v6): warm white balance to
-   neutralize the blue cast, strong contrast/blacks/clarity, high
-   vibrance for color pop, but low magenta tint with purple/magenta
-   desaturation so shadows stay neutral instead of going purple. */
-var PRESETS = [
-  {id:"shallow", name:"Shallow Reef", sub:"UW 01 · snorkel 3–8 m", sw:"linear-gradient(90deg,#2ee6c8,#ffd166,#ff7a59)",
-   p:{red:60,temp:36,tint:2,dehaze:42,contrast:30,saturation:40,exposure:4,shadows:8,highlights:-14,sharpness:46,vignette:12,depth:6,blacks:34,purple:62}},
-  {id:"deep", name:"Deep Blue", sub:"UW 02 · wall 15–30 m", sw:"linear-gradient(90deg,#0b4f7c,#1b8ac2,#ff7a59)",
-   p:{red:92,temp:58,tint:4,dehaze:60,contrast:42,saturation:52,exposure:5,shadows:10,highlights:-22,sharpness:52,vignette:18,depth:22,blacks:48,purple:78}},
-  {id:"green", name:"Green Water", sub:"UW 03 · kelp · murky bays", sw:"linear-gradient(90deg,#1d7a5f,#7fc24d,#e8b4c8)",
-   p:{red:74,temp:48,tint:24,dehaze:54,contrast:36,saturation:46,exposure:6,shadows:10,highlights:-16,sharpness:50,vignette:14,depth:10,blacks:40,purple:72}},
-  {id:"night", name:"Night / Torch", sub:"UW 04 · torch-lit, blue kept", sw:"linear-gradient(90deg,#0a1a33,#274b73,#ffb347)",
-   p:{red:32,temp:16,tint:0,dehaze:26,contrast:40,saturation:30,exposure:-6,shadows:-8,highlights:-38,sharpness:54,vignette:38,depth:8,blacks:58,purple:55}},
-  {id:"gopro", name:"GoPro Wide", sub:"UW 05 · action cam punch", sw:"linear-gradient(90deg,#0e7fa8,#2ee6c8,#ffd166)",
-   p:{red:82,temp:50,tint:6,dehaze:52,contrast:38,saturation:58,exposure:6,shadows:12,highlights:-28,sharpness:64,vignette:8,depth:12,blacks:42,purple:70}},
-  {id:"auto", name:"Auto Base", sub:"UW 06 · gentle start", sw:"linear-gradient(90deg,#159b85,#ffd166,#ff7a59)",
-   p:{red:66,temp:42,tint:3,dehaze:47,contrast:34,saturation:44,exposure:6,shadows:10,highlights:-18,sharpness:48,vignette:12,depth:10,blacks:38,purple:68}}
+var PRESETS=[
+ {id:"shallow",name:"Shallow Reef",sub:"snorkel 3–8 m",sw:"linear-gradient(90deg,#2ee6c8,#ffd166,#ff7a59)",
+  p:{red:45,wb:70,warmth:8,tint:0,blueKeep:65,dehaze:35,contrast:14,saturation:22,exposure:4,shadows:6,highlights:-8,sharpness:35,vignette:10,depth:6,blacks:18}},
+ {id:"deep",name:"Deep Blue",sub:"wall 15–30 m",sw:"linear-gradient(90deg,#0b4f7c,#1b8ac2,#ff7a59)",
+  p:{red:75,wb:90,warmth:14,tint:2,blueKeep:80,dehaze:55,contrast:20,saturation:28,exposure:5,shadows:8,highlights:-12,sharpness:40,vignette:14,depth:22,blacks:24}},
+ {id:"green",name:"Green Water",sub:"kelp · murky bays",sw:"linear-gradient(90deg,#1d7a5f,#7fc24d,#e8b4c8)",
+  p:{red:60,wb:85,warmth:10,tint:18,blueKeep:45,dehaze:50,contrast:18,saturation:24,exposure:6,shadows:8,highlights:-10,sharpness:38,vignette:12,depth:10,blacks:22}},
+ {id:"night",name:"Night / Torch",sub:"torch-lit, blue kept",sw:"linear-gradient(90deg,#0a1a33,#274b73,#ffb347)",
+  p:{red:25,wb:40,warmth:4,tint:0,blueKeep:85,dehaze:22,contrast:22,saturation:16,exposure:-4,shadows:-6,highlights:-20,sharpness:42,vignette:30,depth:8,blacks:32}},
+ {id:"gopro",name:"GoPro Wide",sub:"action cam punch",sw:"linear-gradient(90deg,#0e7fa8,#2ee6c8,#ffd166)",
+  p:{red:65,wb:85,warmth:12,tint:3,blueKeep:70,dehaze:48,contrast:20,saturation:34,exposure:6,shadows:10,highlights:-14,sharpness:50,vignette:6,depth:12,blacks:22}},
+ {id:"auto",name:"Auto Base",sub:"gentle start",sw:"linear-gradient(90deg,#159b85,#ffd166,#ff7a59)",
+  p:{red:55,wb:80,warmth:10,tint:2,blueKeep:70,dehaze:42,contrast:16,saturation:24,exposure:5,shadows:8,highlights:-10,sharpness:36,vignette:10,depth:10,blacks:20}}
 ];
-
-var SLIDERS = [
-  {group:"Color"},
-  {key:"red", label:"Red restore", min:0, max:150, cls:"coral", fmt:function(v){return v+"%"}},
-  {key:"temp", label:"White balance", min:-100, max:100, cls:"temp", fmt:function(v){return (v>0?"warm ":"")+v}},
-  {key:"tint", label:"Tint", min:-100, max:100, fmt:function(v){return (v>0?"magenta ":v<0?"green ":"")+v}},
-  {key:"saturation", label:"Saturation", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
-  {key:"purple", label:"Purple guard", min:0, max:100, fmt:function(v){return v+"%"}},
-  {group:"Light & haze"},
-  {key:"dehaze", label:"Dehaze", min:0, max:100, fmt:function(v){return v+"%"}},
-  {key:"exposure", label:"Exposure", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+(v/100).toFixed(2)+" EV"}},
-  {key:"shadows", label:"Shadows", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
-  {key:"highlights", label:"Highlights", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
-  {key:"contrast", label:"Contrast", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
-  {key:"blacks", label:"Blacks", min:0, max:100, fmt:function(v){return v+"%"}},
-  {group:"Detail"},
-  {key:"sharpness", label:"Clarity", min:0, max:100, fmt:function(v){return v+"%"}},
-  {key:"vignette", label:"Vignette", min:0, max:100, fmt:function(v){return v+"%"}}
+var SLIDERS=[
+ {group:"Color"},
+ {key:"red",label:"Red restore",min:0,max:100,cls:"coral",fmt:function(v){return v+"%"}},
+ {key:"wb",label:"White balance",min:0,max:100,fmt:function(v){return v+"%"}},
+ {key:"warmth",label:"Warmth",min:-100,max:100,fmt:function(v){return (v>0?"+":"")+v}},
+ {key:"tint",label:"Tint",min:-100,max:100,fmt:function(v){return (v>0?"magenta ":v<0?"green ":"")+v}},
+ {key:"blueKeep",label:"Keep water blue",min:0,max:100,cls:"blue",fmt:function(v){return v+"%"}},
+ {key:"saturation",label:"Saturation",min:-100,max:100,fmt:function(v){return (v>0?"+":"")+v}},
+ {group:"Light & haze"},
+ {key:"dehaze",label:"Dehaze",min:0,max:100,fmt:function(v){return v+"%"}},
+ {key:"exposure",label:"Exposure",min:-100,max:100,fmt:function(v){return (v>0?"+":"")+(v/100).toFixed(2)+" EV"}},
+ {key:"shadows",label:"Shadows",min:-100,max:100,fmt:function(v){return (v>0?"+":"")+v}},
+ {key:"highlights",label:"Highlights",min:-100,max:100,fmt:function(v){return (v>0?"+":"")+v}},
+ {key:"contrast",label:"Contrast",min:-100,max:100,fmt:function(v){return (v>0?"+":"")+v}},
+ {key:"blacks",label:"Blacks",min:0,max:100,fmt:function(v){return v+"%"}},
+ {group:"Detail"},
+ {key:"sharpness",label:"Clarity",min:0,max:100,fmt:function(v){return v+"%"}},
+ {key:"vignette",label:"Vignette",min:0,max:100,fmt:function(v){return v+"%"}}
 ];
-
-/* ============================== dom ============================== */
 function $(id){return document.getElementById(id)}
-var canvas=$("gl"), stage=$("stage"), wrap=$("canvasWrap"), video=$("videoEl");
+var canvas=$("gl"),stage=$("stage"),wrap=$("canvasWrap"),video=$("videoEl");
 var toastTimer=null;
-function toast(msg,isError){
-  var t=$("toast"); t.textContent=msg; t.className="show"+(isError?" error":"");
-  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.className=""},3800);
-}
-
-/* ============================== WebGL ============================== */
+function toast(msg,isError){var t=$("toast");t.textContent=msg;t.className="show"+(isError?" error":"");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.className=""},3800)}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+</script>
+<script>
+/* ================= WebGL: linear-light, masked WB, luminance tone ================= */
 var VERT="attribute vec2 a_pos;varying vec2 v_uv;void main(){v_uv=a_pos*0.5+0.5;gl_Position=vec4(a_pos,0.,1.);}";
 var FRAG=[
 "precision highp float;",
 "varying vec2 v_uv;",
 "uniform sampler2D u_tex;",
 "uniform vec2 u_texel;",
-"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_purple;",
+"uniform vec3 u_gain;",
+"uniform float u_red,u_wb,u_warmth,u_tint,u_blueKeep,u_dehaze,u_contrast,u_sat,",
+"  u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_median;",
 "float luma(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}",
+"vec3 toLin(vec3 c){return pow(c,vec3(2.2));}",
+"vec3 toSrgb(vec3 c){return pow(clamp(c,0.0,1.0),vec3(1.0/2.2));}",
 "void main(){",
 "  vec3 orig=texture2D(u_tex,v_uv).rgb;",
-"  vec3 c=orig;",
-"  float origLuma=luma(orig);",
-"  /* clarity: fine unsharp plus wider local contrast, strongest in midtones */",
+"  vec3 c=toLin(orig);",
+"  float lumS=luma(orig);",
+"  /* depth gently scales correction strength; it never adds on top of red */",
+"  float depthScale=0.75+0.45*(1.0-exp(-u_depth/14.0));",
+"  /* foreground/highlight mask */",
+"  float mask=0.50+0.50*smoothstep(0.30,0.72,lumS);",
+"  float blueDom=clamp((orig.b-orig.r)*2.2,0.0,1.0)*clamp((orig.b-orig.g)*3.0+0.35,0.0,1.0);",
+"  mask*=1.0-0.40*u_blueKeep*blueDom*(1.0-smoothstep(0.45,0.80,lumS));",
+"  /* white balance gains with warmth/tint trims, masked */",
+"  vec3 g=u_gain;",
+"  g.r*=1.0+u_warmth*0.18; g.b*=1.0-u_warmth*0.18;",
+"  g.g*=1.0-u_tint*0.10; g.r*=1.0+u_tint*0.03; g.b*=1.0+u_tint*0.03;",
+"  c*=mix(vec3(1.0),g,clamp(u_wb*depthScale,0.0,1.0)*mask);",
+"  /* additive red reconstruction from green deficit */",
+"  float l2=luma(c);",
+"  float deficit=max(0.0,c.g-c.r);",
+"  float rMask=mask*smoothstep(0.01,0.08,l2)*(1.0-0.5*smoothstep(0.45,0.85,l2));",
+"  c.r+=u_red*depthScale*0.45*deficit*rMask;",
+"  /* gentle veil removal in linear, floored so no channel is zeroed */",
+"  vec3 veil=vec3(0.002,0.016,0.024)*u_dehaze;",
+"  c=max(c-veil*(1.0-0.6*mask),0.0)/(1.0-0.035*u_dehaze);",
+"  /* tone on luminance only, applied as RGB ratio: hue preserved */",
+"  float lum=max(luma(c),1e-5);",
+"  float x=lum*pow(2.0,u_exposure);",
+"  float y=x/(x+0.22)*1.22;",
+"  y=mix(lum,y,0.65);",
+"  y+=u_shadows*0.10*pow(1.0-clamp(y,0.0,1.0),2.0);",
+"  y+=u_highlights*0.10*pow(clamp(y,0.0,1.0),2.0);",
+"  y-=u_blacks*0.05*pow(1.0-clamp(y,0.0,1.0),2.0);",
+"  y=u_median+(y-u_median)*(1.0+u_contrast*0.35);",
+"  c*=clamp(y/lum,0.55,1.9);",
+"  vec3 outc=toSrgb(c);",
+"  /* saturation, protecting bright neutrals */",
+"  float gg=luma(outc);",
+"  float satNow=max(outc.r,max(outc.g,outc.b))-min(outc.r,min(outc.g,outc.b));",
+"  float vib=1.0+u_sat*0.45*(1.0-clamp(satNow*2.0,0.0,1.0))*(1.0-0.65*smoothstep(0.62,0.92,gg));",
+"  outc=clamp(gg+(outc-gg)*vib,0.0,1.0);",
+"  /* clarity last, luminance detail only */",
 "  if(u_sharp>0.001){",
-"    vec2 tn=u_texel*1.5; vec2 tf=u_texel*7.0;",
-"    vec3 blurNear=(texture2D(u_tex,v_uv+vec2(tn.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(tn.x,0.)).rgb",
-"              +texture2D(u_tex,v_uv+vec2(0.,tn.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,tn.y)).rgb)*0.25;",
-"    vec3 blurFar=(texture2D(u_tex,v_uv+vec2(tf.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(tf.x,0.)).rgb",
-"              +texture2D(u_tex,v_uv+vec2(0.,tf.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,tf.y)).rgb)*0.25;",
-"    float midMask=0.35+0.65*clamp(1.0-abs(origLuma-0.5)*2.0,0.0,1.0);",
-"    c=c+(c-blurNear)*u_sharp*0.85+(c-blurFar)*u_sharp*0.5*midMask;",
+"    vec2 t=u_texel*6.0;",
+"    float blur=(luma(texture2D(u_tex,v_uv+vec2(t.x,0.)).rgb)+luma(texture2D(u_tex,v_uv-vec2(t.x,0.)).rgb)",
+"              +luma(texture2D(u_tex,v_uv+vec2(0.,t.y)).rgb)+luma(texture2D(u_tex,v_uv-vec2(0.,t.y)).rgb))*0.25;",
+"    float detail=lumS-blur;",
+"    float mid=0.4+0.6*(1.0-abs(gg-0.5)*2.0);",
+"    outc=clamp(outc*clamp((gg+u_sharp*0.5*detail*mid)/max(gg,1e-4),0.6,1.7),0.0,1.0);",
 "  }",
-"  /* red-channel compensation: rebuild red from green/blue, scaled by depth.",
-"     Eased off in the shadows, where full-strength red gain is what turns",
-"     dark coral and rock purple/magenta. */",
-"  float redAmt=clamp(u_red+u_depth*0.5,0.0,1.45);",
-"  redAmt*=0.30+0.70*smoothstep(0.04,0.55,origLuma);",
-"  c.r*=1.0+redAmt*1.25;",
-"  c.r=mix(c.r,max(c.r,c.g*0.78),clamp(redAmt*0.19,0.0,0.26));",
-"  c.g*=1.0+redAmt*0.02;",
-"  c.b*=1.0-redAmt*0.12;",
-"  /* white balance: temp warm enough to neutralize the blue cast and bring",
-"     sand back to tan; tint kept gentle so it cannot purple the shadows */",
-"  c.r*=1.0+u_temp*0.26; c.b*=1.0-u_temp*0.28;",
-"  c.g*=1.0-u_tint*0.11; c.r*=1.0+u_tint*0.04; c.b*=1.0+u_tint*0.04;",
-"  /* dehaze: subtract blue-green water veil, restore contrast. The veil is",
-"     scaled by brightness so it does not crush green/blue out of shadows. */",
-"  vec3 veil=vec3(0.05,0.21,0.28);",
-"  float veilF=clamp(origLuma*1.7,0.0,1.0);",
-"  c=(c-veil*u_dehaze*0.55*(0.35+0.65*veilF))/max(1.0-u_dehaze*0.42*(0.55+0.45*veilF),0.35);",
-"  /* exposure */",
-"  c*=pow(2.0,u_exposure);",
-"  /* shadows / highlights */",
-"  float l=luma(clamp(c,0.0,1.5));",
-"  float shadowMask=pow(1.0-clamp(l,0.0,1.0),2.0);",
-"  float highMask=pow(clamp(l,0.0,1.0),2.0);",
-"  c+=u_shadows*0.38*shadowMask;",
-"  c+=u_highlights*0.34*highMask;",
-"  /* blacks: deepen the dark end for depth, highlights untouched */",
-"  c-=u_blacks*0.16*pow(1.0-clamp(c,vec3(0.0),vec3(1.0)),vec3(2.0));",
-"  /* contrast S-curve */",
-"  c=mix(c,c*c*(3.0-2.0*c),clamp(u_contrast,0.0,1.0)*0.55);",
-"  c=(c-0.5)*(1.0+u_contrast*0.45)+0.5;",
-"  /* saturation + vibrance: muted colors pop hardest; bright near-neutrals",
-"     (sand) and deep shadows are protected so they stay neutral */",
-"  float g=luma(c);",
-"  float satNow=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));",
-"  float hiProtect=clamp((g-0.62)/0.38,0.0,1.0);",
-"  float shadowProtect=pow(clamp(1.0-origLuma*2.0,0.0,1.0),1.2);",
-"  float vib=1.0+u_sat*(1.32-satNow*0.85)*(1.0-0.45*hiProtect)*(1.0-0.45*shadowProtect);",
-"  c=mix(vec3(g),c,vib);",
-"  /* purple guard: desaturate purple/magenta (judged on both the original",
-"     and corrected hue) plus a general shadow desaturation, so shadows go",
-"     neutral instead of purple; gentle aqua/green pull-back alongside */",
-"  if(u_purple>0.001){",
-"    float pMask=max(clamp((min(c.r,c.b)-c.g)*4.0,0.0,1.0),",
-"                    clamp((min(orig.r,orig.b)-orig.g)*5.0,0.0,1.0)*0.9);",
-"    float pl=luma(clamp(c,0.0,1.0));",
-"    float pAmt=clamp(u_purple*pMask*(0.25+0.75*pow(1.0-pl,1.5)),0.0,0.85);",
-"    float sAmt=u_purple*0.40*pow(clamp(1.0-origLuma*2.2,0.0,1.0),1.2);",
-"    c=mix(c,vec3(pl),max(pAmt,sAmt));",
-"    float aMask=(c.b>c.r)?clamp((c.g-max(c.r,c.b))*3.0,0.0,1.0):0.0;",
-"    c=mix(c,vec3(luma(clamp(c,0.0,1.0))),u_purple*0.30*aMask);",
-"    /* soft cap so boosted reds cannot run away from green/blue in shadows */",
-"    float redCap=max(c.g,c.b)*1.75+0.06;",
-"    if(c.r>redCap) c.r=mix(c.r,redCap+(c.r-redCap)*0.25,u_purple);",
-"  }",
-"  /* soft highlight rolloff so boosted reds don't clip harshly */",
-"  c=c/(1.0+max(c-1.0,0.0)*0.65);",
-"  /* vignette */",
+"  /* subtle split tone */",
+"  float sh=1.0-smoothstep(0.05,0.45,gg);",
+"  float hi=smoothstep(0.55,0.95,gg);",
+"  outc=clamp(outc+sh*vec3(-0.012,0.004,0.020)+hi*vec3(0.014,0.004,-0.012),0.0,1.0);",
 "  float d=distance(v_uv,vec2(0.5));",
-"  c*=1.0-u_vignette*smoothstep(0.42,0.86,d)*0.85;",
-"  c=clamp(c,0.0,1.0);",
-"  float showOrig=max(u_original, step(v_uv.x,u_compare));",
-"  vec3 outc=mix(c,orig,showOrig);",
-"  gl_FragColor=vec4(outc,1.0);",
+"  outc*=1.0-u_vignette*smoothstep(0.42,0.86,d)*0.7;",
+"  float showOrig=max(u_original,step(v_uv.x,u_compare));",
+"  gl_FragColor=vec4(mix(outc,orig,showOrig),1.0);",
 "}"].join("\n");
-
-var gl=null, prog=null, tex=null, uni={}, glOK=false, maxGL=4096;
+var gl=null,prog=null,tex=null,uni={},glOK=false,maxGL=4096;
 (function initGL(){
   gl=canvas.getContext("webgl",{preserveDrawingBuffer:true,antialias:false})||canvas.getContext("experimental-webgl",{preserveDrawingBuffer:true});
-  if(!gl) return;
+  if(!gl)return;
   function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null}return s}
-  var vs=shader(gl.VERTEX_SHADER,VERT), fs=shader(gl.FRAGMENT_SHADER,FRAG);
+  var vs=shader(gl.VERTEX_SHADER,VERT),fs=shader(gl.FRAGMENT_SHADER,FRAG);
   if(!vs||!fs){gl=null;return}
   prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl=null;return}
@@ -468,51 +302,49 @@ var gl=null, prog=null, tex=null, uni={}, glOK=false, maxGL=4096;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  ["u_tex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple"]
+  ["u_tex","u_texel","u_gain","u_red","u_wb","u_warmth","u_tint","u_blueKeep","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_median"]
     .forEach(function(n){uni[n]=gl.getUniformLocation(prog,n)});
   maxGL=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
   glOK=true;
 })();
-
-var ctx2d = glOK ? null : canvas.getContext("2d");
-if(!glOK) setTimeout(function(){toast("WebGL isn't available here, so a simpler correction is being used.",true)},600);
-
-function uploadTexture(){
-  if(!glOK||!source) return;
-  gl.bindTexture(gl.TEXTURE_2D,tex);
-  try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fitForGPU(source)); }
-  catch(e){ /* video frame not ready yet */ }
-}
-/* Sources bigger than the GPU's limit upload as black, so shrink them first. */
+var ctx2d=glOK?null:canvas.getContext("2d");
+if(!glOK)setTimeout(function(){toast("WebGL isn't available here, so a simpler correction is being used.",true)},600);
 function fitForGPU(src){
   var k=maxGL/Math.max(src.w,src.h);
-  if(k>=1) return src.el;
+  if(k>=1)return src.el;
   var c=src.small||document.createElement("canvas");
   if(!src.small||src.kind==="video"){
-    c.width=Math.floor(src.w*k); c.height=Math.floor(src.h*k);
-    c.getContext("2d").drawImage(src.el,0,0,c.width,c.height);
-    src.small=c;
+    c.width=Math.floor(src.w*k);c.height=Math.floor(src.h*k);
+    c.getContext("2d").drawImage(src.el,0,0,c.width,c.height);src.small=c;
   }
   return c;
 }
+function uploadTexture(){
+  if(!glOK||!source)return;
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fitForGPU(source))}catch(e){}
+}
 function setCanvasSize(maxEdge){
-  if(!source) return;
+  if(!source)return;
   var scale=Math.min(1,maxEdge/Math.max(source.w,source.h));
-  var w=Math.max(2,Math.round(source.w*scale)), h=Math.max(2,Math.round(source.h*scale));
+  var w=Math.max(2,Math.round(source.w*scale)),h=Math.max(2,Math.round(source.h*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
 }
 function render(compareOverride){
-  if(!source) return;
-  var cmp = exporting?0:((compareOverride!==undefined)?compareOverride:(splitOn?comparePos:0));
+  if(!source)return;
+  var cmp=exporting?0:((compareOverride!==undefined)?compareOverride:(splitOn?comparePos:0));
   if(glOK){
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.uniform1i(uni.u_tex,0);
-    /* clarity radius is measured on a 1600px frame, so exports match the preview */
     var ref=Math.max(1,Math.max(canvas.width,canvas.height)/1600);
     gl.uniform2f(uni.u_texel,ref/canvas.width,ref/canvas.height);
+    gl.uniform3f(uni.u_gain,gains[0],gains[1],gains[2]);
+    gl.uniform1f(uni.u_median,medianLum);
     gl.uniform1f(uni.u_red,params.red/100);
-    gl.uniform1f(uni.u_temp,params.temp/100);
+    gl.uniform1f(uni.u_wb,params.wb/100);
+    gl.uniform1f(uni.u_warmth,params.warmth/100);
     gl.uniform1f(uni.u_tint,params.tint/100);
+    gl.uniform1f(uni.u_blueKeep,params.blueKeep/100);
     gl.uniform1f(uni.u_dehaze,params.dehaze/100);
     gl.uniform1f(uni.u_contrast,params.contrast/100);
     gl.uniform1f(uni.u_sat,params.saturation/100);
@@ -521,402 +353,247 @@ function render(compareOverride){
     gl.uniform1f(uni.u_highlights,params.highlights/100);
     gl.uniform1f(uni.u_sharp,params.sharpness/100);
     gl.uniform1f(uni.u_vignette,params.vignette/100);
-    gl.uniform1f(uni.u_depth,1-Math.exp(-params.depth/13));
+    gl.uniform1f(uni.u_depth,params.depth);
     gl.uniform1f(uni.u_compare,cmp);
     gl.uniform1f(uni.u_original,holdOriginal&&!exporting?1:0);
     gl.uniform1f(uni.u_blacks,params.blacks/100);
-    gl.uniform1f(uni.u_purple,params.purple/100);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }else if(ctx2d){
-    var p=params;
-    var warm=Math.max(0,p.temp)/160+Math.max(0,p.red)/260;
-    ctx2d.filter="saturate("+(1+p.saturation/85+p.dehaze/220)+") contrast("+(1+p.contrast/140+p.dehaze/260+p.blacks/320)+") brightness("+(1+p.exposure/220+p.shadows/500-p.blacks/900)+") sepia("+Math.min(.65,warm)+")";
-    ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);
-    ctx2d.filter="none";
-    if(cmp>0||holdOriginal){
-      ctx2d.save();ctx2d.beginPath();
-      ctx2d.rect(0,0,holdOriginal?canvas.width:canvas.width*cmp,canvas.height);ctx2d.clip();
-      ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);ctx2d.restore();
-    }
+    ctx2d.filter="saturate("+(1+params.saturation/120+params.dehaze/300)+") contrast("+(1+params.contrast/200)+") brightness("+(1+params.exposure/250)+") sepia("+Math.min(.5,params.red/300+params.warmth/400)+")";
+    ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);ctx2d.filter="none";
+    if(cmp>0||holdOriginal){ctx2d.save();ctx2d.beginPath();ctx2d.rect(0,0,holdOriginal?canvas.width:canvas.width*cmp,canvas.height);ctx2d.clip();ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);ctx2d.restore()}
   }
   updateCompareUI(cmp);
 }
 function updateCompareUI(cmp){
-  var line=$("compareLine");
-  var show=splitOn&&!holdOriginal&&cmp>0.005&&cmp<0.995;
-  line.style.display=show?"block":"none";
-  line.style.left=(cmp*100)+"%";
+  var line=$("compareLine"),show=splitOn&&!holdOriginal&&cmp>0.005&&cmp<0.995;
+  line.style.display=show?"block":"none";line.style.left=(cmp*100)+"%";
   $("tagBefore").style.opacity=(splitOn&&cmp>0.12&&!holdOriginal)?1:0;
   $("tagAfter").style.opacity=(!holdOriginal&&(!splitOn||cmp<0.88))?1:0;
 }
 function requestRender(){needsRender=true}
 (function loop(){
   requestAnimationFrame(loop);
-  if(source&&source.kind==="video"&&!video.paused&&video.readyState>=2){
-    uploadTexture(); render(); updateTransport();
-  }else if(needsRender){
-    needsRender=false;
-    if(source&&source.kind==="video"&&video.readyState>=2) uploadTexture();
-    render();
-  }
+  if(source&&source.kind==="video"&&!video.paused&&video.readyState>=2){uploadTexture();render();updateTransport()}
+  else if(needsRender){needsRender=false;if(source&&source.kind==="video"&&video.readyState>=2)uploadTexture();render()}
 })();
-
-/* ============================== sample reef (painted) ============================== */
-function makeSample(){
-  var W=1600,H=1067,c=document.createElement("canvas");c.width=W;c.height=H;
-  var x=c.getContext("2d");
-  var seed=7; function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
-  // water
-  var g=x.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,"#7fd8e8");g.addColorStop(.45,"#2e9fc4");g.addColorStop(1,"#14618c");
-  x.fillStyle=g;x.fillRect(0,0,W,H);
-  // sun rays
-  x.save();x.globalCompositeOperation="lighter";
-  for(var i=0;i<9;i++){var rx=120+i*175+rnd()*60;
-    var rg=x.createLinearGradient(rx,0,rx-260,H);
-    rg.addColorStop(0,"rgba(255,250,210,.34)");rg.addColorStop(1,"rgba(255,250,210,0)");
-    x.fillStyle=rg;x.beginPath();x.moveTo(rx,0);x.lineTo(rx+70,0);x.lineTo(rx-190,H);x.lineTo(rx-320,H);x.closePath();x.fill();}
-  x.restore();
-  // distant reef silhouettes
-  x.fillStyle="rgba(16,80,110,.55)";
-  x.beginPath();x.moveTo(0,760);
-  for(var px=0;px<=W;px+=80)x.lineTo(px,720-rnd()*130);
-  x.lineTo(W,H);x.lineTo(0,H);x.fill();
-  // sand
-  var sg=x.createLinearGradient(0,820,0,H);
-  sg.addColorStop(0,"#f2dfae");sg.addColorStop(1,"#d9bd82");
-  x.fillStyle=sg;x.beginPath();x.moveTo(0,900);
-  x.bezierCurveTo(420,845,900,930,1600,875);x.lineTo(W,H);x.lineTo(0,H);x.fill();
-  x.strokeStyle="rgba(180,150,90,.5)";x.lineWidth=4;
-  for(var s=0;s<7;s++){x.beginPath();
-    for(var sx=0;sx<=W;sx+=40)x.lineTo(sx,925+s*22+Math.sin(sx/90+s)*7);
-    x.stroke();}
-  // rocks
-  function rock(cx,cy,r,col){x.fillStyle=col;x.beginPath();
-    for(var a=0;a<=Math.PI*2+.1;a+=.45){var rr=r*(0.75+rnd()*.4);
-      var vx=cx+Math.cos(a)*rr*1.35,vy=cy+Math.sin(a)*rr*.72;
-      a===0?x.moveTo(vx,vy):x.lineTo(vx,vy);}
-    x.fill();}
-  rock(240,880,190,"#6d5a7a");rock(1380,890,220,"#5d4f73");rock(820,940,150,"#77648a");
-  rock(520,920,110,"#65537a");rock(1120,930,120,"#6d5a7a");
-  // staghorn coral (branching)
-  function branch(bx,by,len,ang,w,col,depth){
-    if(depth===0||len<8)return;
-    var ex=bx+Math.cos(ang)*len,ey=by+Math.sin(ang)*len;
-    x.strokeStyle=col;x.lineWidth=w;x.lineCap="round";
-    x.beginPath();x.moveTo(bx,by);x.lineTo(ex,ey);x.stroke();
-    x.fillStyle=col;x.beginPath();x.arc(ex,ey,w*.62,0,7);x.fill();
-    branch(ex,ey,len*.74,ang-.42-rnd()*.25,w*.72,col,depth-1);
-    branch(ex,ey,len*.74,ang+.42+rnd()*.25,w*.72,col,depth-1);
-    if(rnd()>.55)branch(ex,ey,len*.66,ang+(rnd()-.5)*.4,w*.66,col,depth-1);
-  }
-  branch(230,905,95,-Math.PI/2,17,"#ff8c42",5);
-  branch(1420,915,105,-Math.PI/2,18,"#ff6b57",5);
-  branch(1080,950,70,-Math.PI/2,13,"#ffb347",5);
-  branch(560,945,62,-Math.PI/2,12,"#ff7a59",5);
-  // brain / dome corals
-  function dome(cx,cy,r,col,line){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,Math.PI,0);x.fill();
-    x.strokeStyle=line;x.lineWidth=5;
-    for(var i=1;i<5;i++){x.beginPath();x.arc(cx,cy,r*i/5,Math.PI*1.05,-.05*Math.PI);x.stroke();}}
-  dome(420,945,95,"#e2543e","#ffb59d");dome(1245,960,80,"#9b5de5","#d3b3ff");
-  dome(760,975,70,"#f15bb5","#ffc2e2");dome(95,960,65,"#fee440","#fff3a6");
-  // sea fans
-  function fan(cx,cy,r,col){x.save();x.strokeStyle=col;x.globalAlpha=.85;
-    for(var i=0;i<26;i++){var a=Math.PI+(i/25)*Math.PI;
-      x.lineWidth=2.4;x.beginPath();x.moveTo(cx,cy);
-      x.quadraticCurveTo(cx+Math.cos(a)*r*.6,cy+Math.sin(a)*r*.75,cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.stroke();}
-    for(var j=1;j<6;j++){x.lineWidth=1.6;x.beginPath();x.arc(cx,cy,r*j/6,Math.PI,0);x.stroke();}
-    x.restore();}
-  fan(660,930,120,"#c77dff");fan(1560,940,105,"#ff8fab");
-  // anemone tentacles
-  function anemone(cx,cy,r,col){x.strokeStyle=col;x.lineCap="round";
-    for(var i=0;i<46;i++){var a=-Math.PI/2+(rnd()-.5)*1.9,l=r*(0.6+rnd()*.6);
-      x.lineWidth=7;x.beginPath();x.moveTo(cx+(rnd()-.5)*r,cy);
-      x.quadraticCurveTo(cx+Math.cos(a)*l*.5,cy+Math.sin(a)*l*.7,cx+Math.cos(a)*l,cy+Math.sin(a)*l);x.stroke();
-      x.fillStyle="#fff";x.beginPath();x.arc(cx+Math.cos(a)*l,cy+Math.sin(a)*l,4.5,0,7);x.fill();}}
-  anemone(920,955,80,"#00c49a");anemone(330,975,58,"#ff5d8f");
-  // starfish
-  function star(cx,cy,r,col){x.fillStyle=col;x.beginPath();
-    for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;
-      var vx=cx+Math.cos(a)*rr,vy=cy+Math.sin(a)*rr*.8;
-      i===0?x.moveTo(vx,vy):x.lineTo(vx,vy);}
-    x.closePath();x.fill();
-    x.fillStyle="rgba(255,255,255,.75)";
-    for(var j=0;j<9;j++){x.beginPath();x.arc(cx+(rnd()-.5)*r,cy+(rnd()-.5)*r*.7,3.4,0,7);x.fill();}}
-  star(620,1015,46,"#ff7a1a");star(1180,1025,38,"#e63946");
-  // fish
-  function fish(fx,fy,s,col,stripe,flip){
-    x.save();x.translate(fx,fy);x.scale(flip?-s:s,s);
-    x.fillStyle=col;x.beginPath();x.ellipse(0,0,46,21,0,0,7);x.fill();
-    x.beginPath();x.moveTo(-40,0);x.lineTo(-72,-24);x.lineTo(-66,0);x.lineTo(-72,24);x.closePath();x.fill();
-    if(stripe){x.fillStyle=stripe;
-      [-16,4,22].forEach(function(sx){x.beginPath();x.ellipse(sx,0,7,19,0,0,7);x.fill();});}
-    x.fillStyle="#fff";x.beginPath();x.arc(30,-5,6.5,0,7);x.fill();
-    x.fillStyle="#123";x.beginPath();x.arc(32,-5,3.4,0,7);x.fill();
-    x.restore();}
-  fish(430,420,1.25,"#ffd60a","#ff8c42",false);
-  fish(620,330,.95,"#ff8c42","#ffffff",false);
-  fish(1050,390,1.15,"#4361ee","#ffd60a",true);
-  fish(1230,300,.85,"#f15bb5",null,true);
-  fish(860,520,.8,"#ff5964","#ffffff",false);
-  fish(250,600,.9,"#00bbf9","#ffffff",false);
-  fish(1360,560,1.0,"#fee440","#4361ee",true);
-  // school of small fish
-  for(var f=0;f<26;f++)fish(180+rnd()*520,180+rnd()*170,.30+rnd()*.16,"#cfeef7",null,false);
-  // turtle
-  x.save();x.translate(1130,640);x.rotate(-.08);
-  x.fillStyle="#2d6a4f";
-  [[-95,38,-.7],[95,38,.7],[-80,-52,-2.4],[80,-52,2.4]].forEach(function(fl){
-    x.save();x.translate(fl[0],fl[1]);x.rotate(fl[2]);
-    x.beginPath();x.ellipse(0,26,24,52,0,0,7);x.fill();x.restore();});
-  x.beginPath();x.ellipse(0,0,118,82,0,0,7);x.fillStyle="#40916c";x.fill();
-  x.strokeStyle="#1b4332";x.lineWidth=5;
-  x.beginPath();x.ellipse(0,0,84,56,0,0,7);x.stroke();
-  x.beginPath();x.moveTo(-84,0);x.lineTo(84,0);x.moveTo(0,-56);x.lineTo(0,56);
-  x.moveTo(-46,-48);x.lineTo(-46,48);x.moveTo(46,-48);x.lineTo(46,48);x.stroke();
-  x.fillStyle="#74c69d";x.beginPath();x.arc(140,-16,27,0,7);x.fill();
-  x.fillStyle="#123";x.beginPath();x.arc(150,-22,4.5,0,7);x.fill();
-  x.restore();
-  // bubbles
-  x.strokeStyle="rgba(255,255,255,.75)";x.lineWidth=2.5;
-  for(var b=0;b<42;b++){x.beginPath();x.arc(rnd()*W,rnd()*H*.85,3+rnd()*9,0,7);x.stroke();}
-  // ---- simulate the water: strip reds, add blue haze (so the fix has something to fix)
-  var img=x.getImageData(0,0,W,H),d=img.data;
-  for(var i=0;i<d.length;i+=4){
-    var r=d[i],gg=d[i+1],bb=d[i+2];
-    d[i]  =Math.min(255, r*0.34 + 6);
-    d[i+1]=Math.min(255, gg*0.78 + 26);
-    d[i+2]=Math.min(255, bb*0.92 + 52);
-  }
-  x.putImageData(img,0,0);
-  return c;
-}
-
-/* ============================== controls build ============================== */
+/* ================= controls ================= */
 var sliderEls={};
 (function buildControls(){
   var presetBox=$("presets");
   PRESETS.forEach(function(pr){
-    var b=document.createElement("button");
-    b.type="button";b.className="preset";b.dataset.id=pr.id;
+    var b=document.createElement("button");b.type="button";b.className="preset";b.dataset.id=pr.id;
     b.innerHTML='<span class="swatch" style="background:'+pr.sw+'"></span>'+pr.name+'<small>'+pr.sub+'</small>';
-    b.addEventListener("click",function(){applyPreset(pr)});
-    presetBox.appendChild(b);
+    b.addEventListener("click",function(){applyPreset(pr)});presetBox.appendChild(b);
   });
   var box=$("sliders");
   SLIDERS.forEach(function(s){
     if(s.group){var h=document.createElement("div");h.className="group-title";h.textContent=s.group;box.appendChild(h);return}
     var row=document.createElement("div");row.className="slider-row";
     var lab=document.createElement("label");lab.textContent=s.label;lab.htmlFor="sl-"+s.key;
-    var inp=document.createElement("input");
-    inp.type="range";inp.id="sl-"+s.key;inp.min=s.min;inp.max=s.max;inp.step=1;inp.value=0;
-    if(s.cls)inp.className=s.cls;
-    inp.setAttribute("aria-label",s.label);
-    var out=document.createElement("output");out.id="out-"+s.key;
-    inp.addEventListener("input",function(){
-      params[s.key]=parseFloat(inp.value);
-      out.textContent=s.fmt(params[s.key]);
-      clearActivePreset();requestRender();
-    });
+    var inp=document.createElement("input");inp.type="range";inp.id="sl-"+s.key;inp.min=s.min;inp.max=s.max;inp.step=1;inp.value=params[s.key];
+    if(s.cls)inp.className=s.cls;inp.setAttribute("aria-label",s.label);
+    var out=document.createElement("output");
+    inp.addEventListener("input",function(){params[s.key]=parseFloat(inp.value);out.textContent=s.fmt(params[s.key]);clearActivePreset();requestRender()});
     row.appendChild(lab);row.appendChild(inp);row.appendChild(out);box.appendChild(row);
     sliderEls[s.key]={inp:inp,out:out,fmt:s.fmt};
   });
-  $("depth").addEventListener("input",function(){
-    params.depth=parseFloat(this.value);syncDepth();clearActivePreset();requestRender();
-  });
+  $("depth").addEventListener("input",function(){params.depth=parseFloat(this.value);syncDepth();clearActivePreset();requestRender()});
 })();
 function syncSliders(){
-  Object.keys(sliderEls).forEach(function(k){
-    sliderEls[k].inp.value=params[k];
-    sliderEls[k].out.textContent=sliderEls[k].fmt(params[k]);
-  });
+  Object.keys(sliderEls).forEach(function(k){sliderEls[k].inp.value=params[k];sliderEls[k].out.textContent=sliderEls[k].fmt(params[k])});
   $("depth").value=params.depth;syncDepth();
 }
 function syncDepth(){
-  var d=params.depth;
-  $("depthVal").textContent=(d%1?d.toFixed(1):d)+" m";
-  $("depthNote").textContent =
-    d<2 ? "Near the surface most colors survive — a gentle correction is plenty." :
-    d<7 ? "Reds are already fading fast here; orange is next to go." :
-    d<14 ? "Past about 10 m almost no red light reaches the camera. Red restore rebuilds it from green and blue." :
-    d<24 ? "Deep blue territory: reds must be reconstructed, and haze is eating contrast." :
-           "Very little red was recorded at this depth — expect a moodier, bluer result no matter what. A torch close to the subject helps more than any slider.";
+  var d=params.depth;$("depthVal").textContent=(d%1?d.toFixed(1):d)+" m";
+  $("depthNote").textContent=d<2?"Near the surface most colors survive — gentle correction is plenty.":
+    d<7?"Reds fade fast here; orange is next. Correction scales up gently with depth.":
+    d<14?"Past about 10 m almost no red reaches the camera; it is rebuilt from green/blue on the subject.":
+    d<24?"Deep blue territory. Keep water blue high so the background stays blue while the subject warms.":
+    "Very little red was recorded at this depth. A torch close to the subject helps more than any slider.";
 }
-function clearActivePreset(){
-  document.querySelectorAll(".preset.active").forEach(function(el){el.classList.remove("active")});
-}
+function clearActivePreset(){document.querySelectorAll(".preset.active").forEach(function(el){el.classList.remove("active")})}
 function applyPreset(pr){
-  params=Object.assign({},pr.p);
-  clearActivePreset();
-  var el=document.querySelector('.preset[data-id="'+pr.id+'"]');
-  if(el)el.classList.add("active");
+  params=Object.assign({},pr.p);clearActivePreset();
+  var el=document.querySelector('.preset[data-id="'+pr.id+'"]');if(el)el.classList.add("active");
   syncSliders();requestRender();
 }
-
-/* ============================== source loading ============================== */
+/* ================= sample scene (painted, blue cast added) ================= */
+function makeSample(){
+  var W=1600,H=1067,c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d"),seed=7;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,"#7fd8e8");g.addColorStop(.45,"#2e9fc4");g.addColorStop(1,"#14618c");
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.save();x.globalCompositeOperation="lighter";
+  for(var i=0;i<9;i++){var rx=120+i*175+rnd()*60,rg=x.createLinearGradient(rx,0,rx-260,H);
+    rg.addColorStop(0,"rgba(255,250,210,.34)");rg.addColorStop(1,"rgba(255,250,210,0)");x.fillStyle=rg;
+    x.beginPath();x.moveTo(rx,0);x.lineTo(rx+70,0);x.lineTo(rx-190,H);x.lineTo(rx-320,H);x.closePath();x.fill()}
+  x.restore();
+  var sg=x.createLinearGradient(0,820,0,H);sg.addColorStop(0,"#f2dfae");sg.addColorStop(1,"#d9bd82");
+  x.fillStyle=sg;x.beginPath();x.moveTo(0,900);x.bezierCurveTo(420,845,900,930,1600,875);x.lineTo(W,H);x.lineTo(0,H);x.fill();
+  function rock(cx,cy,r,col){x.fillStyle=col;x.beginPath();
+    for(var a=0;a<=Math.PI*2+.1;a+=.45){var rr=r*(0.75+rnd()*.4),vx=cx+Math.cos(a)*rr*1.35,vy=cy+Math.sin(a)*rr*.72;a===0?x.moveTo(vx,vy):x.lineTo(vx,vy)}x.fill()}
+  rock(240,880,190,"#6d5a7a");rock(1380,890,220,"#5d4f73");rock(820,940,150,"#77648a");
+  function branch(bx,by,len,ang,w,col,depth){if(depth===0||len<8)return;
+    var ex=bx+Math.cos(ang)*len,ey=by+Math.sin(ang)*len;
+    x.strokeStyle=col;x.lineWidth=w;x.lineCap="round";x.beginPath();x.moveTo(bx,by);x.lineTo(ex,ey);x.stroke();
+    branch(ex,ey,len*.74,ang-.42-rnd()*.25,w*.72,col,depth-1);
+    branch(ex,ey,len*.74,ang+.42+rnd()*.25,w*.72,col,depth-1);}
+  branch(230,905,95,-Math.PI/2,17,"#ff8c42",5);branch(1420,915,105,-Math.PI/2,18,"#ff6b57",5);branch(1080,950,70,-Math.PI/2,13,"#ffb347",5);
+  function dome(cx,cy,r,col){x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,Math.PI,0);x.fill()}
+  dome(420,945,95,"#e2543e");dome(1245,960,80,"#9b5de5");dome(760,975,70,"#f15bb5");
+  function fish(fx,fy,s,col,flip){x.save();x.translate(fx,fy);x.scale(flip?-s:s,s);x.fillStyle=col;
+    x.beginPath();x.ellipse(0,0,46,21,0,0,7);x.fill();
+    x.beginPath();x.moveTo(-40,0);x.lineTo(-72,-24);x.lineTo(-66,0);x.lineTo(-72,24);x.closePath();x.fill();
+    x.fillStyle="#fff";x.beginPath();x.arc(30,-5,6.5,0,7);x.fill();x.fillStyle="#123";x.beginPath();x.arc(32,-5,3.4,0,7);x.fill();x.restore()}
+  fish(430,420,1.25,"#ffd60a",false);fish(1050,390,1.15,"#4361ee",true);fish(860,520,.8,"#ff5964",false);fish(1360,560,1.0,"#fee440",true);
+  for(var f=0;f<22;f++)fish(180+rnd()*520,180+rnd()*170,.3+rnd()*.16,"#cfeef7",false);
+  x.strokeStyle="rgba(255,255,255,.75)";x.lineWidth=2.5;
+  for(var b=0;b<36;b++){x.beginPath();x.arc(rnd()*W,rnd()*H*.85,3+rnd()*9,0,7);x.stroke()}
+  var img=x.getImageData(0,0,W,H),d=img.data;
+  for(var i=0;i<d.length;i+=4){var r=d[i],gg=d[i+1],bb=d[i+2];
+    d[i]=Math.min(255,r*0.34+6);d[i+1]=Math.min(255,gg*0.78+26);d[i+2]=Math.min(255,bb*0.92+52)}
+  x.putImageData(img,0,0);return c;
+}
+/* ================= source loading ================= */
 var objectURL=null;
 function setSource(src){
   source=src;
-  wrap.style.maxWidth='min(100%, '+(src.w/src.h*58).toFixed(1)+'dvh)';
-  setCanvasSize(1600);
-  uploadTexture();
+  wrap.style.maxWidth="min(100%, "+(src.w/src.h*58).toFixed(1)+"dvh)";
+  setCanvasSize(1600);uploadTexture();
   $("fileInfo").textContent=src.name+" · "+src.w+"×"+src.h+(src.kind==="video"?" · video":"");
   $("transport").classList.toggle("on",src.kind==="video");
   $("photoExport").style.display=src.kind==="video"?"none":"grid";
   $("videoExport").style.display=src.kind==="video"?"grid":"none";
   $("exportNote").textContent=src.kind==="video"
-    ? "Video exports by replaying it through the correction in real time, so a 1-minute clip takes about a minute. Format depends on your browser (MP4 where supported, otherwise WebM); audio is kept when the browser allows it."
-    : "Photos export at full resolution where the device allows it (source: "+src.w+"×"+src.h+"). The original file is never changed.";
-  analyze(false);
-  requestRender();
+    ?"Video exports by replaying through the correction in real time. White-balance gains are locked from the frame where you pressed Auto fix (or the first frame), so color won't flicker."
+    :"Photos export at full resolution where the device allows it (source: "+src.w+"×"+src.h+"). The original file is never changed.";
+  analyze(false);requestRender();
 }
+function stopVideo(){try{video.pause()}catch(e){}}
 function loadSample(){
   if(exporting){toast("Export running. Cancel it first.",true);return}
-  stopVideo();
-  var c=makeSample();
+  stopVideo();var c=makeSample();
   setSource({kind:"sample",el:c,w:c.width,h:c.height,name:"Sample reef (painted, blue cast added)"});
-  applyPreset(PRESETS[0]);
+  applyPreset(PRESETS[5]);
 }
-function stopVideo(){ try{video.pause()}catch(e){} }
 function loadFile(file){
   if(!file)return;
   if(exporting){toast("Export running. Cancel it first.",true);return}
-  var type=file.type||"";
-  var name=file.name||"pasted image";
+  var type=file.type||"",name=file.name||"pasted image";
   var isVideo=type.indexOf("video/")===0||/\.(mp4|mov|webm|m4v)$/i.test(name);
   var isImage=type.indexOf("image/")===0||/\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(name);
-  if(!isVideo&&!isImage){
-    toast("That file type isn't a photo or video this tool can open.",true);return;
-  }
+  if(!isVideo&&!isImage){toast("That file type isn't a photo or video this tool can open.",true);return}
   if(objectURL)URL.revokeObjectURL(objectURL);
   objectURL=URL.createObjectURL(file);
   if(isVideo){
     video.src=objectURL;video.muted=false;
     video.onloadedmetadata=function(){
       setSource({kind:"video",el:video,w:video.videoWidth,h:video.videoHeight,name:name});
-      video.play().catch(function(){
-        video.muted=true; video.play().catch(function(){});
-      });
-      updateTransport();syncPlayIcon();
-      toast("Video loaded — correction is live. Scrub or export when it looks right.");
+      video.play().catch(function(){video.muted=true;video.play().catch(function(){})});
+      updateTransport();syncPlayIcon();syncMuteIcon();
+      toast("Video loaded — correction is live and gains are locked. Press Auto fix on a representative frame to re-estimate.");
     };
-    video.onerror=function(){toast("This browser couldn't decode that video. MP4 (H.264) and WebM work best; some MOV/HEVC files won't play.",true)};
+    video.onerror=function(){toast("This browser couldn't decode that video. MP4 (H.264) and WebM work best.",true)};
   }else{
-    stopVideo();
-    var img=new Image();
-    img.onload=function(){
-      setSource({kind:"image",el:img,w:img.naturalWidth,h:img.naturalHeight,name:name});
-      toast("Photo loaded. Try Auto fix, or pick a preset for the depth you shot at.");
-    };
-    img.onerror=function(){
-      var heic=/\.(heic|heif)$/i.test(name);
-      toast(heic?"This browser can't decode HEIC photos. On iPhone, share/export it as JPG first, then open it here."
-                :"That image couldn't be opened — it may be corrupted or in a format this browser doesn't support.",true);
-    };
+    stopVideo();var img=new Image();
+    img.onload=function(){setSource({kind:"image",el:img,w:img.naturalWidth,h:img.naturalHeight,name:name});
+      toast("Photo loaded. Try Auto fix, or pick a preset for the depth you shot at.")};
+    img.onerror=function(){toast(/\.(heic|heif)$/i.test(name)
+      ?"This browser can't decode HEIC photos. Export it as JPG first, then open it here."
+      :"That image couldn't be opened — it may be corrupted or in an unsupported format.",true)};
     img.src=objectURL;
   }
 }
 $("openBtn").addEventListener("click",function(){$("fileInput").click()});
 $("fileInput").addEventListener("change",function(){loadFile(this.files[0]);this.value=""});
 $("sampleBtn").addEventListener("click",loadSample);
-["dragenter","dragover"].forEach(function(ev){
-  document.addEventListener(ev,function(e){e.preventDefault();stage.classList.add("dragging")});
-});
-["dragleave","drop"].forEach(function(ev){
-  document.addEventListener(ev,function(e){e.preventDefault();
-    if(ev==="dragleave"&&e.relatedTarget)return;
-    stage.classList.remove("dragging")});
-});
-document.addEventListener("drop",function(e){
-  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
-  if(f)loadFile(f);
-});
-document.addEventListener("paste",function(e){
-  var items=(e.clipboardData&&e.clipboardData.items)||[];
-  for(var i=0;i<items.length;i++){
-    if(items[i].type.indexOf("image/")===0||items[i].type.indexOf("video/")===0){
-      loadFile(items[i].getAsFile());return;
-    }
-  }
-});
-
-/* ============================== compare ============================== */
-function setCompareFromEvent(e){
-  var r=wrap.getBoundingClientRect();
-  comparePos=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
-  if(!splitOn){splitOn=true;$("splitBtn").setAttribute("aria-pressed","true")}
-  requestRender();
-}
+["dragenter","dragover"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();stage.classList.add("dragging")})});
+["dragleave","drop"].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();
+  if(ev==="dragleave"&&e.relatedTarget)return;stage.classList.remove("dragging")})});
+document.addEventListener("drop",function(e){var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadFile(f)});
+document.addEventListener("paste",function(e){var items=(e.clipboardData&&e.clipboardData.items)||[];
+  for(var i=0;i<items.length;i++)if(items[i].type.indexOf("image/")===0||items[i].type.indexOf("video/")===0){loadFile(items[i].getAsFile());return}});
+/* compare */
+function setCompareFromEvent(e){var r=wrap.getBoundingClientRect();
+  comparePos=clamp((e.clientX-r.left)/r.width,0,1);
+  if(!splitOn){splitOn=true;$("splitBtn").setAttribute("aria-pressed","true")}requestRender()}
 var draggingCompare=false;
-wrap.addEventListener("pointerdown",function(e){draggingCompare=true;wrap.setPointerCapture(e.pointerId);setCompareFromEvent(e)});
+wrap.addEventListener("pointerdown",function(e){draggingCompare=true;try{wrap.setPointerCapture(e.pointerId)}catch(err){}setCompareFromEvent(e)});
 wrap.addEventListener("pointermove",function(e){if(draggingCompare)setCompareFromEvent(e)});
 ["pointerup","pointercancel"].forEach(function(ev){wrap.addEventListener(ev,function(){draggingCompare=false})});
 wrap.addEventListener("dblclick",function(){comparePos=comparePos>0.02?0:0.5;requestRender()});
-$("splitBtn").addEventListener("click",function(){
-  splitOn=!splitOn;
-  if(splitOn&&comparePos<0.02)comparePos=0.5;
-  this.setAttribute("aria-pressed",splitOn?"true":"false");
-  requestRender();
-});
+$("splitBtn").addEventListener("click",function(){splitOn=!splitOn;if(splitOn&&comparePos<0.02)comparePos=0.5;
+  this.setAttribute("aria-pressed",splitOn?"true":"false");requestRender()});
 var holdBtn=$("holdBtn");
-["pointerdown"].forEach(function(ev){holdBtn.addEventListener(ev,function(e){e.preventDefault();holdOriginal=true;requestRender()})});
+holdBtn.addEventListener("pointerdown",function(e){e.preventDefault();holdOriginal=true;requestRender()});
 ["pointerup","pointerleave","pointercancel"].forEach(function(ev){holdBtn.addEventListener(ev,function(){holdOriginal=false;requestRender()})});
-
-/* ============================== analysis + auto fix ============================== */
+/* ================= analysis + auto fix =================
+   Gains come from bright, unclipped pixels (sand, white bellies, slate),
+   not whole-image means — most of a dive frame is blue water background,
+   and gray-world on that just measures the water. */
 function analyze(apply){
   if(!source)return null;
-  var S=180,c=document.createElement("canvas");
-  var sc=S/Math.max(source.w,source.h);
+  var S=220,c=document.createElement("canvas"),sc=S/Math.max(source.w,source.h);
   c.width=Math.max(2,Math.round(source.w*sc));c.height=Math.max(2,Math.round(source.h*sc));
   var x=c.getContext("2d",{willReadFrequently:true});
   try{x.drawImage(source.el,0,0,c.width,c.height)}catch(e){return null}
-  var d;
-  try{d=x.getImageData(0,0,c.width,c.height).data}catch(e){return null}
-  var n=d.length/4,sr=0,sg=0,sb=0,ssat=0,lums=[];
+  var d;try{d=x.getImageData(0,0,c.width,c.height).data}catch(e){return null}
+  var lin=[],lums=[],sr=0,sg=0,sb=0,n=0,ssat=0;
   for(var i=0;i<d.length;i+=4){
     var r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;
-    sr+=r;sg+=g;sb+=b;
-    ssat+=Math.max(r,g,b)-Math.min(r,g,b);
-    if(lums.length<6000)lums.push(0.2126*r+0.7152*g+0.0722*b);
+    sr+=r;sg+=g;sb+=b;n++;ssat+=Math.max(r,g,b)-Math.min(r,g,b);
+    if(Math.max(r,g,b)>=0.985)continue;
+    var L=[Math.pow(r,2.2),Math.pow(g,2.2),Math.pow(b,2.2)];
+    lin.push(L);lums.push(0.2126*L[0]+0.7152*L[1]+0.0722*L[2]);
   }
+  if(lin.length<50)return null;
   var mr=sr/n,mg=sg/n,mb=sb/n,msat=ssat/n;
-  lums.sort(function(a,b){return a-b});
-  var p5=lums[Math.floor(lums.length*.05)]||0, p95=lums[Math.floor(lums.length*.95)]||1;
-  var meanL=0.2126*mr+0.7152*mg+0.0722*mb;
-
+  var sorted=lums.slice().sort(function(a,b){return a-b});
+  medianLum=sorted[Math.floor(sorted.length/2)]||0.18;
+  var p5=sorted[Math.floor(sorted.length*.05)]||0,p95=sorted[Math.floor(sorted.length*.95)]||1;
+  var thresh=sorted[Math.floor(sorted.length*0.82)];
+  var bright=lin.filter(function(_,idx){return lums[idx]>=thresh});
+  function medianCh(ch){var s=bright.map(function(p){return p[ch]}).sort(function(a,b){return a-b});
+    return s[Math.floor(s.length/2)]||1e-4}
+  var ill=[medianCh(0),medianCh(1),medianCh(2)];
+  var target=Math.exp((Math.log(Math.max(ill[0],1e-5))+Math.log(Math.max(ill[1],1e-5))+Math.log(Math.max(ill[2],1e-5)))/3);
+  var g2=ill.map(function(v){return clamp(Math.pow(target/Math.max(v,1e-5),0.9),0.70,1.90)});
+  var norm=Math.exp(g2.reduce(function(s,v){return s+Math.log(v)},0)/3);
+  gains=g2.map(function(v){return v/norm});
+  var deficit=mg>0.02?(mg-mr)/mg:0;
+  analysisInfo={deficit:deficit,mr:mr,mg:mg,mb:mb};
   $("analysis").classList.add("on");
   $("barR").style.width=Math.round(mr*100)+"%";$("valR").textContent=Math.round(mr*100)+"%";
   $("barG").style.width=Math.round(mg*100)+"%";$("valG").textContent=Math.round(mg*100)+"%";
   $("barB").style.width=Math.round(mb*100)+"%";$("valB").textContent=Math.round(mb*100)+"%";
-  var deficit=mg>0.02?(mg-mr)/mg:0;
   $("analysisText").textContent=
-    deficit>0.45?"Red is heavily stripped — this was shot deep, far from the subject, or both.":
-    deficit>0.25?"A clear blue-green cast: reds have faded well behind green and blue.":
-    deficit>0.1 ?"Mild cast — shallow water or a torch was already helping.":
-                 "Channels are fairly balanced already; only a gentle touch is needed.";
-
-  if(!apply)return{deficit:deficit};
-  function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+    (deficit>0.45?"Red is heavily stripped — shot deep, far from the subject, or both. ":
+     deficit>0.25?"A clear blue-green cast: reds have faded well behind green and blue. ":
+     deficit>0.1?"Mild cast — shallow water or a torch was already helping. ":
+     "Channels are fairly balanced already; only a gentle touch is needed. ")+
+    "White-balance gains from bright pixels: R ×"+gains[0].toFixed(2)+", G ×"+gains[1].toFixed(2)+", B ×"+gains[2].toFixed(2)+
+    ", applied mostly to the subject so the water stays blue.";
+  if(!apply){requestRender();return analysisInfo}
   var greenExcess=mg-Math.max(mr,mb);
+  var meanL=0.2126*mr+0.7152*mg+0.0722*mb;
   params={
-    red:      Math.round(clamp(deficit*105,10,98)),
-    temp:     Math.round(clamp((mb-mr)*150,4,68)),
-    tint:     Math.round(clamp(greenExcess*110,-6,26)),
-    dehaze:   Math.round(clamp(p5*200+deficit*30,14,74)),
-    contrast: Math.round(clamp((0.84-(p95-p5))*52,14,40)),
-    saturation:Math.round(clamp((0.32-msat)*110,16,52)),
-    exposure: Math.round(clamp((0.46-meanL)*80,-18,30)),
-    shadows:  Math.round(clamp((0.32-p5)*45,0,24)),
-    highlights:Math.round(clamp((0.92-p95)*-65,-36,-6)),
-    sharpness:48,
-    vignette:12,
-    blacks:   40,
-    purple:   70,
-    depth:    Math.round(clamp(deficit*22,2,28)*2)/2
+    red:Math.round(clamp(deficit*95,15,85)),
+    wb:85,
+    warmth:10,
+    tint:Math.round(clamp(greenExcess*90,-5,22)),
+    blueKeep:72,
+    dehaze:Math.round(clamp(p5*160+deficit*28,16,62)),
+    contrast:Math.round(clamp((0.30-(p95-p5))*45,8,26)),
+    saturation:Math.round(clamp((0.30-msat)*80,10,36)),
+    exposure:Math.round(clamp((0.44-meanL)*65,-14,24)),
+    shadows:8,highlights:-10,sharpness:38,vignette:10,blacks:20,
+    depth:Math.round(clamp(deficit*22,2,28)*2)/2
   };
   clearActivePreset();syncSliders();requestRender();
-  toast("Auto fix set depth ≈ "+params.depth+" m and red restore "+params.red+"% from the recorded channels. Nudge from there.");
-  return{deficit:deficit};
+  toast("Auto fix: depth ≈ "+params.depth+" m, red restore "+params.red+"%, gains R ×"+gains[0].toFixed(2)+" / G ×"+gains[1].toFixed(2)+" / B ×"+gains[2].toFixed(2)+". Nudge from there.");
+  return analysisInfo;
 }
 $("autoBtn").addEventListener("click",function(){
   if(source&&source.kind==="video"&&video.readyState<2){toast("Give the video a moment to load a frame first.",true);return}
@@ -926,138 +603,89 @@ $("resetBtn").addEventListener("click",function(){
   params=Object.assign({},DEFAULTS);clearActivePreset();syncSliders();requestRender();
   toast("Back to the original — no correction applied.");
 });
-
-/* ============================== video transport ============================== */
-var ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5-13-7.5Z"/></svg>';
-var ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.4" height="16" rx="1.2"/><rect x="13.6" y="4" width="4.4" height="16" rx="1.2"/></svg>';
-var ICON_SOUND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-var ICON_MUTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor" stroke="none"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+/* ================= video transport ================= */
 function fmtTime(t){if(!isFinite(t))t=0;var m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?"0":"")+s}
-function syncPlayIcon(){$("playBtn").innerHTML=video.paused?ICON_PLAY:ICON_PAUSE}
-function syncMuteIcon(){$("muteBtn").innerHTML=video.muted?ICON_MUTE:ICON_SOUND}
+function syncPlayIcon(){$("playBtn").textContent=video.paused?"▶":"❚❚"}
+function syncMuteIcon(){$("muteBtn").textContent=video.muted?"🔇":"🔊"}
 function updateTransport(){
   if(!video.duration)return;
-  if(document.activeElement!==$("scrub"))
-    $("scrub").value=Math.round(video.currentTime/video.duration*1000);
+  if(document.activeElement!==$("scrub"))$("scrub").value=Math.round(video.currentTime/video.duration*1000);
   $("timeLabel").textContent=fmtTime(video.currentTime)+" / "+fmtTime(video.duration);
-  if(exporting){
-    $("exportFill").style.width=(video.currentTime/video.duration*100)+"%";
-    $("exportText").textContent="Recording corrected video in real time… "+fmtTime(video.currentTime)+" of "+fmtTime(video.duration);
-  }
+  if(exporting){$("exportFill").style.width=(video.currentTime/video.duration*100)+"%";
+    $("exportText").textContent="Recording corrected video in real time… "+fmtTime(video.currentTime)+" of "+fmtTime(video.duration)}
 }
-$("playBtn").addEventListener("click",function(){
-  if(video.paused)video.play().catch(function(){});else video.pause();
-  setTimeout(syncPlayIcon,60);
-});
-video.addEventListener("play",syncPlayIcon);
-video.addEventListener("pause",syncPlayIcon);
+$("playBtn").addEventListener("click",function(){if(video.paused)video.play().catch(function(){});else video.pause();setTimeout(syncPlayIcon,60)});
+video.addEventListener("play",syncPlayIcon);video.addEventListener("pause",syncPlayIcon);
 video.addEventListener("volumechange",syncMuteIcon);
-["loadeddata","seeked"].forEach(function(ev){video.addEventListener(ev,requestRender)});
+video.addEventListener("loadeddata",function(){if(source&&source.kind==="video"&&!source.analyzed){source.analyzed=true;analyze(false)}requestRender()});
+video.addEventListener("seeked",requestRender);
 $("muteBtn").addEventListener("click",function(){video.muted=!video.muted;syncMuteIcon()});
-$("scrub").addEventListener("input",function(){
-  if(video.duration){video.currentTime=this.value/1000*video.duration;updateTransport();requestRender()}
-});
+$("scrub").addEventListener("input",function(){if(video.duration){video.currentTime=this.value/1000*video.duration;updateTransport();requestRender()}});
 syncPlayIcon();syncMuteIcon();
-
-/* ============================== export ============================== */
-function download(blob,filename){
-  var a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download=filename;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-}
-function baseName(){
-  var n=(source&&source.name)||"underwater";
-  return n.replace(/\.[^.]+$/,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,60)||"underwater";
-}
+/* ================= export ================= */
+function download(blob,filename){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},4000)}
+function baseName(){var n=(source&&source.name)||"underwater";
+  return n.replace(/\.[^.]+$/,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,60)||"underwater"}
 function exportPhoto(format){
   if(!source||source.kind==="video")return;
   var prevW=canvas.width,prevH=canvas.height;
   var MAX=glOK?Math.min(8000,maxGL):8000,scale=Math.min(1,MAX/Math.max(source.w,source.h));
   var outW=Math.round(source.w*scale),outH=Math.round(source.h*scale);
   canvas.width=outW;canvas.height=outH;
-  if(glOK){
-    /* browsers silently cap huge drawing buffers, which would crop the export */
-    var k=Math.min(gl.drawingBufferWidth/outW,gl.drawingBufferHeight/outH);
+  if(glOK){var k=Math.min(gl.drawingBufferWidth/outW,gl.drawingBufferHeight/outH);
     if(k<1){outW=Math.floor(outW*k);outH=Math.floor(outH*k);canvas.width=outW;canvas.height=outH}
-    uploadTexture();
-  }
-  var wasHold=holdOriginal;holdOriginal=false;
-  render(0);
-  holdOriginal=wasHold;
+    uploadTexture()}
+  var wasHold=holdOriginal;holdOriginal=false;render(0);holdOriginal=wasHold;
   canvas.toBlob(function(blob){
-    canvas.width=prevW;canvas.height=prevH;
-    if(glOK)uploadTexture();
-    requestRender();
-    if(!blob){toast("Export failed — the image may be too large for this device. Try a smaller copy.",true);return}
+    canvas.width=prevW;canvas.height=prevH;if(glOK)uploadTexture();requestRender();
+    if(!blob){toast("Export failed — the image may be too large for this device.",true);return}
     download(blob,baseName()+"-fixed."+(format==="image/png"?"png":"jpg"));
     toast("Saved at "+outW+"×"+outH+(outW<source.w?" (this device's limit)":"")+" — check your downloads.");
   },format,0.94);
 }
 $("jpgBtn").addEventListener("click",function(){exportPhoto("image/jpeg")});
 $("pngBtn").addEventListener("click",function(){exportPhoto("image/png")});
-
 var recorder=null,exportCancelled=false;
 $("videoBtn").addEventListener("click",function(){
   if(!source||source.kind!=="video"||exporting)return;
   if(typeof MediaRecorder==="undefined"||!canvas.captureStream){
-    toast("This browser can't record corrected video. Try Chrome or Edge on desktop, or Safari 17+.",true);return;
-  }
+    toast("This browser can't record corrected video. Try Chrome/Edge, or Safari 17+.",true);return}
   var mimes=["video/mp4;codecs=avc1.640028,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
   var mime=mimes.filter(function(m){try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})[0];
   if(!mime){toast("No supported video recording format in this browser.",true);return}
-  var isMp4=mime.indexOf("mp4")>-1;
-  var prevW=canvas.width,prevH=canvas.height;
+  var isMp4=mime.indexOf("mp4")>-1,prevW=canvas.width,prevH=canvas.height;
   setCanvasSize(1920);uploadTexture();render(0);
-  var stream=canvas.captureStream(30);
-  var audioKept=false;
-  try{
-    var vs=video.captureStream?video.captureStream():(video.mozCaptureStream?video.mozCaptureStream():null);
-    if(vs){vs.getAudioTracks().forEach(function(t){stream.addTrack(t);audioKept=true})}
-  }catch(e){}
+  var stream=canvas.captureStream(30),audioKept=false;
+  try{var vs=video.captureStream?video.captureStream():(video.mozCaptureStream?video.mozCaptureStream():null);
+    if(vs)vs.getAudioTracks().forEach(function(t){stream.addTrack(t);audioKept=true})}catch(e){}
   var chunks=[];
   try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:16000000})}
-  catch(e){toast("Couldn't start the video recorder in this browser.",true);
-    canvas.width=prevW;canvas.height=prevH;requestRender();return}
+  catch(e){toast("Couldn't start the video recorder.",true);canvas.width=prevW;canvas.height=prevH;requestRender();return}
   exporting=true;exportCancelled=false;
-  $("exportProgress").classList.add("on");
-  $("exportFill").style.width="0%";
-  $("videoBtn").disabled=true;
+  $("exportProgress").classList.add("on");$("exportFill").style.width="0%";$("videoBtn").disabled=true;
   recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
   recorder.onstop=function(){
-    exporting=false;
-    $("exportProgress").classList.remove("on");
-    $("videoBtn").disabled=false;
-    canvas.width=prevW;canvas.height=prevH;uploadTexture();requestRender();
-    video.loop=true;
+    exporting=false;$("exportProgress").classList.remove("on");$("videoBtn").disabled=false;
+    canvas.width=prevW;canvas.height=prevH;uploadTexture();requestRender();video.loop=true;
     if(exportCancelled){toast("Video export cancelled.");return}
-    var blob=new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"});
-    download(blob,baseName()+"-fixed."+(isMp4?"mp4":"webm"));
-    toast("Saved corrected video as "+(isMp4?"MP4":"WebM")+(audioKept?" with audio.":". This browser didn't allow keeping the audio track."));
+    download(new Blob(chunks,{type:isMp4?"video/mp4":"video/webm"}),baseName()+"-fixed."+(isMp4?"mp4":"webm"));
+    toast("Saved corrected video as "+(isMp4?"MP4":"WebM")+(audioKept?" with audio.":". Audio track couldn't be kept in this browser."));
   };
   video.loop=false;video.pause();video.currentTime=0;
   var started=false;
-  function begin(){
-    if(started||exportCancelled)return;started=true;
-    recorder.start(250);
-    video.play().catch(function(){});
-    toast("Exporting in real time — keep this tab in front until it finishes.");
-  }
-  video.addEventListener("seeked",begin,{once:true});
-  setTimeout(begin,900);
-  video.addEventListener("ended",function onEnd(){
-    video.removeEventListener("ended",onEnd);
-    if(recorder&&recorder.state!=="inactive")setTimeout(function(){try{recorder.stop()}catch(e){}},250);
-  });
+  function begin(){if(started||exportCancelled)return;started=true;recorder.start(250);video.play().catch(function(){});
+    toast("Exporting in real time — keep this tab in front until it finishes.")}
+  video.addEventListener("seeked",begin,{once:true});setTimeout(begin,900);
+  video.addEventListener("ended",function onEnd(){video.removeEventListener("ended",onEnd);
+    if(recorder&&recorder.state!=="inactive")setTimeout(function(){try{recorder.stop()}catch(e){}},250)});
 });
 $("cancelExport").addEventListener("click",function(){
-  exportCancelled=true;video.pause();
-  if(!recorder)return;
-  if(recorder.state!=="inactive")try{recorder.stop()}catch(e){}
-  else recorder.onstop();   /* never started, so clean up by hand */
+  exportCancelled=true;video.pause();if(!recorder)return;
+  if(recorder.state!=="inactive")try{recorder.stop()}catch(e){}else recorder.onstop();
 });
-
-/* ============================== init ============================== */
+/* init */
+syncSliders();
 loadSample();
 </script>
 </body>
