@@ -63,7 +63,7 @@ button{min-height:40px;cursor:pointer}
   box-shadow:0 24px 60px rgba(0,0,0,.45);
 }
 .stage.dragging{outline:2px dashed var(--aqua);outline-offset:-10px}
-.canvas-wrap{position:relative;line-height:0;width:100%;min-width:0;touch-action:none;cursor:ew-resize}
+.canvas-wrap{position:relative;line-height:0;width:100%;min-width:0;touch-action:pan-y;cursor:ew-resize}
 canvas#gl{display:block;width:100%;height:auto}
 
 .tag{
@@ -283,7 +283,7 @@ details.science strong{color:var(--ink)}
         <p id="exportText"></p>
         <button class="chip-btn" id="cancelExport" type="button">Cancel export</button>
       </div>
-      <p class="export-note" id="exportNote">Photos export at full resolution. The original file is never changed.</p>
+      <p class="export-note" id="exportNote">Photos export at full resolution where the device allows it. The original file is never changed.</p>
     </div>
 
     <details class="science">
@@ -448,11 +448,8 @@ var FRAG=[
 "  gl_FragColor=vec4(outc,1.0);",
 "}"].join("\n");
 
-var gl=null, prog=null, tex=null, uni={}, glOK=false;
+var gl=null, prog=null, tex=null, uni={}, glOK=false, maxGL=4096;
 (function initGL(){
-  var test=document.createElement("canvas");
-  var tctx=test.getContext("webgl")||test.getContext("experimental-webgl");
-  if(!tctx) return;
   gl=canvas.getContext("webgl",{preserveDrawingBuffer:true,antialias:false})||canvas.getContext("experimental-webgl",{preserveDrawingBuffer:true});
   if(!gl) return;
   function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
@@ -473,6 +470,7 @@ var gl=null, prog=null, tex=null, uni={}, glOK=false;
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   ["u_tex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple"]
     .forEach(function(n){uni[n]=gl.getUniformLocation(prog,n)});
+  maxGL=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
   glOK=true;
 })();
 
@@ -482,8 +480,20 @@ if(!glOK) setTimeout(function(){toast("WebGL isn't available here, so a simpler 
 function uploadTexture(){
   if(!glOK||!source) return;
   gl.bindTexture(gl.TEXTURE_2D,tex);
-  try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source.el); }
+  try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,fitForGPU(source)); }
   catch(e){ /* video frame not ready yet */ }
+}
+/* Sources bigger than the GPU's limit upload as black, so shrink them first. */
+function fitForGPU(src){
+  var k=maxGL/Math.max(src.w,src.h);
+  if(k>=1) return src.el;
+  var c=src.small||document.createElement("canvas");
+  if(!src.small||src.kind==="video"){
+    c.width=Math.floor(src.w*k); c.height=Math.floor(src.h*k);
+    c.getContext("2d").drawImage(src.el,0,0,c.width,c.height);
+    src.small=c;
+  }
+  return c;
 }
 function setCanvasSize(maxEdge){
   if(!source) return;
@@ -497,7 +507,9 @@ function render(compareOverride){
   if(glOK){
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.uniform1i(uni.u_tex,0);
-    gl.uniform2f(uni.u_texel,1/canvas.width,1/canvas.height);
+    /* clarity radius is measured on a 1600px frame, so exports match the preview */
+    var ref=Math.max(1,Math.max(canvas.width,canvas.height)/1600);
+    gl.uniform2f(uni.u_texel,ref/canvas.width,ref/canvas.height);
     gl.uniform1f(uni.u_red,params.red/100);
     gl.uniform1f(uni.u_temp,params.temp/100);
     gl.uniform1f(uni.u_tint,params.tint/100);
@@ -511,7 +523,7 @@ function render(compareOverride){
     gl.uniform1f(uni.u_vignette,params.vignette/100);
     gl.uniform1f(uni.u_depth,1-Math.exp(-params.depth/13));
     gl.uniform1f(uni.u_compare,cmp);
-    gl.uniform1f(uni.u_original,holdOriginal?1:0);
+    gl.uniform1f(uni.u_original,holdOriginal&&!exporting?1:0);
     gl.uniform1f(uni.u_blacks,params.blacks/100);
     gl.uniform1f(uni.u_purple,params.purple/100);
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -754,11 +766,12 @@ function setSource(src){
   $("videoExport").style.display=src.kind==="video"?"grid":"none";
   $("exportNote").textContent=src.kind==="video"
     ? "Video exports by replaying it through the correction in real time, so a 1-minute clip takes about a minute. Format depends on your browser (MP4 where supported, otherwise WebM); audio is kept when the browser allows it."
-    : "Photos export at full resolution ("+src.w+"×"+src.h+"). The original file is never changed.";
+    : "Photos export at full resolution where the device allows it (source: "+src.w+"×"+src.h+"). The original file is never changed.";
   analyze(false);
   requestRender();
 }
 function loadSample(){
+  if(exporting){toast("Export running. Cancel it first.",true);return}
   stopVideo();
   var c=makeSample();
   setSource({kind:"sample",el:c,w:c.width,h:c.height,name:"Sample reef (painted, blue cast added)"});
@@ -767,6 +780,7 @@ function loadSample(){
 function stopVideo(){ try{video.pause()}catch(e){} }
 function loadFile(file){
   if(!file)return;
+  if(exporting){toast("Export running. Cancel it first.",true);return}
   var type=file.type||"";
   var name=file.name||"pasted image";
   var isVideo=type.indexOf("video/")===0||/\.(mp4|mov|webm|m4v)$/i.test(name);
@@ -780,7 +794,9 @@ function loadFile(file){
     video.src=objectURL;video.muted=false;
     video.onloadedmetadata=function(){
       setSource({kind:"video",el:video,w:video.videoWidth,h:video.videoHeight,name:name});
-      video.play().catch(function(){});
+      video.play().catch(function(){
+        video.muted=true; video.play().catch(function(){});
+      });
       updateTransport();syncPlayIcon();
       toast("Video loaded — correction is live. Scrub or export when it looks right.");
     };
@@ -834,7 +850,7 @@ function setCompareFromEvent(e){
 var draggingCompare=false;
 wrap.addEventListener("pointerdown",function(e){draggingCompare=true;wrap.setPointerCapture(e.pointerId);setCompareFromEvent(e)});
 wrap.addEventListener("pointermove",function(e){if(draggingCompare)setCompareFromEvent(e)});
-wrap.addEventListener("pointerup",function(){draggingCompare=false});
+["pointerup","pointercancel"].forEach(function(ev){wrap.addEventListener(ev,function(){draggingCompare=false})});
 wrap.addEventListener("dblclick",function(){comparePos=comparePos>0.02?0:0.5;requestRender()});
 $("splitBtn").addEventListener("click",function(){
   splitOn=!splitOn;
@@ -935,6 +951,8 @@ $("playBtn").addEventListener("click",function(){
 });
 video.addEventListener("play",syncPlayIcon);
 video.addEventListener("pause",syncPlayIcon);
+video.addEventListener("volumechange",syncMuteIcon);
+["loadeddata","seeked"].forEach(function(ev){video.addEventListener(ev,requestRender)});
 $("muteBtn").addEventListener("click",function(){video.muted=!video.muted;syncMuteIcon()});
 $("scrub").addEventListener("input",function(){
   if(video.duration){video.currentTime=this.value/1000*video.duration;updateTransport();requestRender()}
@@ -955,9 +973,15 @@ function baseName(){
 function exportPhoto(format){
   if(!source||source.kind==="video")return;
   var prevW=canvas.width,prevH=canvas.height;
-  var MAX=8000,scale=Math.min(1,MAX/Math.max(source.w,source.h));
-  canvas.width=Math.round(source.w*scale);canvas.height=Math.round(source.h*scale);
-  if(glOK)uploadTexture();
+  var MAX=glOK?Math.min(8000,maxGL):8000,scale=Math.min(1,MAX/Math.max(source.w,source.h));
+  var outW=Math.round(source.w*scale),outH=Math.round(source.h*scale);
+  canvas.width=outW;canvas.height=outH;
+  if(glOK){
+    /* browsers silently cap huge drawing buffers, which would crop the export */
+    var k=Math.min(gl.drawingBufferWidth/outW,gl.drawingBufferHeight/outH);
+    if(k<1){outW=Math.floor(outW*k);outH=Math.floor(outH*k);canvas.width=outW;canvas.height=outH}
+    uploadTexture();
+  }
   var wasHold=holdOriginal;holdOriginal=false;
   render(0);
   holdOriginal=wasHold;
@@ -967,7 +991,7 @@ function exportPhoto(format){
     requestRender();
     if(!blob){toast("Export failed — the image may be too large for this device. Try a smaller copy.",true);return}
     download(blob,baseName()+"-fixed."+(format==="image/png"?"png":"jpg"));
-    toast("Saved at "+Math.round(source.w*scale)+"×"+Math.round(source.h*scale)+" — check your downloads.");
+    toast("Saved at "+outW+"×"+outH+(outW<source.w?" (this device's limit)":"")+" — check your downloads.");
   },format,0.94);
 }
 $("jpgBtn").addEventListener("click",function(){exportPhoto("image/jpeg")});
@@ -1014,7 +1038,7 @@ $("videoBtn").addEventListener("click",function(){
   video.loop=false;video.pause();video.currentTime=0;
   var started=false;
   function begin(){
-    if(started)return;started=true;
+    if(started||exportCancelled)return;started=true;
     recorder.start(250);
     video.play().catch(function(){});
     toast("Exporting in real time — keep this tab in front until it finishes.");
@@ -1028,7 +1052,9 @@ $("videoBtn").addEventListener("click",function(){
 });
 $("cancelExport").addEventListener("click",function(){
   exportCancelled=true;video.pause();
-  if(recorder&&recorder.state!=="inactive")try{recorder.stop()}catch(e){}
+  if(!recorder)return;
+  if(recorder.state!=="inactive")try{recorder.stop()}catch(e){}
+  else recorder.onstop();   /* never started, so clean up by hand */
 });
 
 /* ============================== init ============================== */
