@@ -1,5 +1,6 @@
-![Underwater Photo Fix](https://raw.githubusercontent.com/sabertoothlyon/portfolio/master/images/underwater.jpg)
 # Underwater Photo Fix
+
+![Underwater Photo Fix](https://raw.githubusercontent.com/sabertoothlyon/portfolio/master/images/underwater.jpg)
 
 Bring back the reds the ocean took.
 
