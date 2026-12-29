@@ -300,13 +300,13 @@ details.science strong{color:var(--ink)}
         </div>
         <div class="slider-row">
           <label for="subjStrength">Subject</label>
-          <input type="range" id="subjStrength" min="0" max="160" step="1" value="120" class="coral" aria-label="Correction strength inside the subject mask">
-          <output id="subjStrengthOut">120%</output>
+          <input type="range" id="subjStrength" min="0" max="160" step="1" value="115" class="coral" aria-label="Correction strength inside the subject mask">
+          <output id="subjStrengthOut">115%</output>
         </div>
         <div class="slider-row">
           <label for="waterStrength">Water</label>
-          <input type="range" id="waterStrength" min="0" max="100" step="1" value="35" aria-label="Correction strength outside the mask, on the water">
-          <output id="waterStrengthOut">35%</output>
+          <input type="range" id="waterStrength" min="0" max="100" step="1" value="100" aria-label="Correction strength outside the mask, on the water">
+          <output id="waterStrengthOut">100%</output>
         </div>
         <div class="slider-row">
           <label for="brushSize">Brush size</label>
@@ -389,31 +389,35 @@ var hasMask = false;
 var maskOn = false;           // apply mask-weighted correction
 var showMask = false;         // red overlay preview (never exported)
 var maskTool = "compare";     // compare | brush | erase
-var subjStrength = 120;       // % correction inside mask
-var waterStrength = 35;       // % correction outside mask
+var subjStrength = 115;       // % correction inside mask
+var waterStrength = 100;      // % correction outside mask (100 = mask only boosts the subject;
+                              // lower it for open-water shots where the water must stay blue)
+var tonePivot = 0.38;         // contrast pivot, set from the image median by analyze()
 var brushSize = 14;           // brush diameter, % of frame width
 var brushFeather = 60;        // 0 hard edge .. 100 very soft
 var autoLiveMask = false;     // mask came from Auto (video: refresh per frame)
 var lastAutoMaskAt = 0;
 var maskHistory = [];
 
-/* Tuned to match the UW Lightroom preset set (v6): warm white balance to
-   neutralize the blue cast, strong contrast/blacks/clarity, high
-   vibrance for color pop, but low magenta tint with purple/magenta
-   desaturation so shadows stay neutral instead of going purple. */
+/* Presets retuned 2026-12-28 against real photos (a deep-blue manta and
+   a cyan-cast turtle) after the old values came out dark, electric-blue
+   or mint-green: red is now compensated from the green channel with a
+   cap, blacks are multiplicative, contrast pivots on the image median,
+   and deep-blue scenes get exposure/shadow lift with saturation
+   restraint instead of more red. */
 var PRESETS = [
   {id:"shallow", name:"Shallow Reef", sub:"UW 01 · snorkel 3–8 m", sw:"linear-gradient(90deg,#2ee6c8,#ffd166,#ff7a59)",
-   p:{red:60,temp:36,tint:2,dehaze:42,contrast:30,saturation:40,exposure:4,shadows:8,highlights:-14,sharpness:46,vignette:12,depth:6,blacks:34,purple:62}},
+   p:{red:55,temp:42,tint:2,dehaze:34,contrast:28,saturation:34,exposure:4,shadows:8,highlights:-12,sharpness:44,vignette:10,depth:6,blacks:30,purple:62}},
   {id:"deep", name:"Deep Blue", sub:"UW 02 · wall 15–30 m", sw:"linear-gradient(90deg,#0b4f7c,#1b8ac2,#ff7a59)",
-   p:{red:92,temp:58,tint:4,dehaze:60,contrast:42,saturation:52,exposure:5,shadows:10,highlights:-22,sharpness:52,vignette:18,depth:22,blacks:48,purple:78}},
+   p:{red:58,temp:30,tint:-12,dehaze:22,contrast:34,saturation:-6,exposure:42,shadows:26,highlights:-8,sharpness:40,vignette:14,depth:20,blacks:14,purple:75}},
   {id:"green", name:"Green Water", sub:"UW 03 · kelp · murky bays", sw:"linear-gradient(90deg,#1d7a5f,#7fc24d,#e8b4c8)",
-   p:{red:74,temp:48,tint:24,dehaze:54,contrast:36,saturation:46,exposure:6,shadows:10,highlights:-16,sharpness:50,vignette:14,depth:10,blacks:40,purple:72}},
+   p:{red:70,temp:50,tint:26,dehaze:40,contrast:32,saturation:36,exposure:6,shadows:10,highlights:-14,sharpness:46,vignette:12,depth:10,blacks:34,purple:70}},
   {id:"night", name:"Night / Torch", sub:"UW 04 · torch-lit, blue kept", sw:"linear-gradient(90deg,#0a1a33,#274b73,#ffb347)",
-   p:{red:32,temp:16,tint:0,dehaze:26,contrast:40,saturation:30,exposure:-6,shadows:-8,highlights:-38,sharpness:54,vignette:38,depth:8,blacks:58,purple:55}},
+   p:{red:30,temp:18,tint:0,dehaze:16,contrast:38,saturation:24,exposure:-4,shadows:-6,highlights:-30,sharpness:50,vignette:34,depth:8,blacks:48,purple:55}},
   {id:"gopro", name:"GoPro Wide", sub:"UW 05 · action cam punch", sw:"linear-gradient(90deg,#0e7fa8,#2ee6c8,#ffd166)",
-   p:{red:82,temp:50,tint:6,dehaze:52,contrast:38,saturation:58,exposure:6,shadows:12,highlights:-28,sharpness:64,vignette:8,depth:12,blacks:42,purple:70}},
+   p:{red:75,temp:52,tint:6,dehaze:42,contrast:34,saturation:42,exposure:6,shadows:12,highlights:-22,sharpness:58,vignette:8,depth:12,blacks:36,purple:68}},
   {id:"auto", name:"Auto Base", sub:"UW 06 · gentle start", sw:"linear-gradient(90deg,#159b85,#ffd166,#ff7a59)",
-   p:{red:66,temp:42,tint:3,dehaze:47,contrast:34,saturation:44,exposure:6,shadows:10,highlights:-18,sharpness:48,vignette:12,depth:10,blacks:38,purple:68}}
+   p:{red:65,temp:46,tint:4,dehaze:38,contrast:30,saturation:32,exposure:8,shadows:12,highlights:-14,sharpness:46,vignette:10,depth:10,blacks:32,purple:68}}
 ];
 
 var SLIDERS = [
@@ -452,106 +456,122 @@ var FRAG=[
 "uniform sampler2D u_tex;",
 "uniform sampler2D u_maskTex;",
 "uniform vec2 u_texel;",
-"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_purple;",
+"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_purple,u_pivot;",
 "uniform float u_maskOn,u_showMask,u_subj,u_water;",
 "float luma(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}",
 "void main(){",
 "  vec3 orig=texture2D(u_tex,v_uv).rgb;",
 "  vec3 c=orig;",
 "  float origLuma=luma(orig);",
-"  /* subject mask: scale every correction by where the pixel sits.",
-"     Inside the mask the subject gets the full (or boosted) warm fix;",
-"     outside, the water gets only a gentle touch and stays blue.",
-"     With no mask the factor is 1 everywhere — the old global behavior. */",
+"  /* Subject mask scales only the COLOR correction. Tone (exposure,",
+"     shadows, contrast, blacks) is global: scaling exposure by the",
+"     mask used to leave unmasked water dark and patchy, and a mask",
+"     that missed the subject gated the whole fix down to Water %. */",
 "  float maskM=texture2D(u_maskTex,v_uv).r;",
 "  float f=mix(1.0,mix(u_water,u_subj,maskM),u_maskOn);",
 "  float pRed=u_red*f, pTemp=u_temp*f, pTint=u_tint*f, pDehaze=u_dehaze*f,",
-"        pContrast=u_contrast*f, pSat=u_sat*f, pExposure=u_exposure*f,",
-"        pShadows=u_shadows*f, pHighlights=u_highlights*f, pBlacks=u_blacks*f,",
-"        pDepth=u_depth*f;",
-"  float pSharp=u_sharp*mix(1.0,0.6+0.4*f,u_maskOn);",
-"  /* purple guard stays global, a touch stronger on the water where",
-"     purple creep actually shows */",
-"  float pPurple=clamp(u_purple*mix(1.0,mix(1.25,0.9,maskM),u_maskOn),0.0,1.0);",
-"  /* clarity: fine unsharp plus wider local contrast, strongest in midtones */",
+"        pSat=u_sat*f, pDepth=u_depth*f;",
+"  float pContrast=u_contrast, pExposure=u_exposure, pShadows=u_shadows,",
+"        pHighlights=u_highlights, pBlacks=u_blacks, pPurple=clamp(u_purple,0.0,1.0);",
+"  float pSharp=u_sharp*mix(1.0,0.85+0.15*f,u_maskOn);",
+"  /* clarity: unsharp + local contrast, eased off in deep shadow so",
+"     dark blue water does not turn to amplified mottling/noise */",
 "  if(pSharp>0.001){",
 "    vec2 tn=u_texel*1.5; vec2 tf=u_texel*7.0;",
 "    vec3 blurNear=(texture2D(u_tex,v_uv+vec2(tn.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(tn.x,0.)).rgb",
 "              +texture2D(u_tex,v_uv+vec2(0.,tn.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,tn.y)).rgb)*0.25;",
 "    vec3 blurFar=(texture2D(u_tex,v_uv+vec2(tf.x,0.)).rgb+texture2D(u_tex,v_uv-vec2(tf.x,0.)).rgb",
 "              +texture2D(u_tex,v_uv+vec2(0.,tf.y)).rgb+texture2D(u_tex,v_uv-vec2(0.,tf.y)).rgb)*0.25;",
-"    float midMask=0.35+0.65*clamp(1.0-abs(origLuma-0.5)*2.0,0.0,1.0);",
-"    c=c+(c-blurNear)*pSharp*0.85+(c-blurFar)*pSharp*0.5*midMask;",
+"    float midMask=0.30+0.70*clamp(1.0-abs(origLuma-0.45)*2.2,0.0,1.0);",
+"    float shadowGate=0.22+0.78*smoothstep(0.03,0.32,origLuma);",
+"    c=c+((c-blurNear)*0.80+(c-blurFar)*0.55*midMask)*pSharp*shadowGate;",
 "  }",
-"  /* red-channel compensation: rebuild red from green/blue, scaled by depth.",
-"     Eased off in the shadows, where full-strength red gain is what turns",
-"     dark coral and rock purple/magenta. */",
-"  float redAmt=clamp(pRed+pDepth*0.5,0.0,1.45);",
-"  redAmt*=0.30+0.70*smoothstep(0.04,0.55,origLuma);",
-"  c.r*=1.0+redAmt*1.25;",
-"  c.r=mix(c.r,max(c.r,c.g*0.78),clamp(redAmt*0.19,0.0,0.26));",
-"  c.g*=1.0+redAmt*0.02;",
-"  c.b*=1.0-redAmt*0.12;",
-"  /* white balance: temp warm enough to neutralize the blue cast and bring",
-"     sand back to tan; tint kept gentle so it cannot purple the shadows */",
-"  c.r*=1.0+pTemp*0.26; c.b*=1.0-pTemp*0.28;",
-"  c.g*=1.0-pTint*0.11; c.r*=1.0+pTint*0.04; c.b*=1.0+pTint*0.04;",
-"  /* dehaze: subtract blue-green water veil, restore contrast. The veil is",
-"     scaled by brightness so it does not crush green/blue out of shadows. */",
-"  vec3 veil=vec3(0.05,0.21,0.28);",
-"  float veilF=clamp(origLuma*1.7,0.0,1.0);",
-"  c=(c-veil*pDehaze*0.55*(0.35+0.65*veilF))/max(1.0-pDehaze*0.42*(0.55+0.45*veilF),0.35);",
-"  /* exposure */",
+"  /* Red compensation: synthesize red from the green excess, capped",
+"     just above green. Where green itself is tiny (deep blue water,",
+"     blue >> green) almost nothing is invented, so the water stays",
+"     blue instead of going purple; where green is strong (sand,",
+"     shell, yellow fish under a cyan cast) red comes back warm. */",
+"  float comp=clamp(pRed*0.85+pDepth*0.30,0.0,1.25);",
+"  float synth=comp*0.80*max(c.g-c.r,0.0)*(1.0-clamp(c.r,0.0,1.0));",
+"  c.r=min(c.r+synth,max(c.r*1.7,c.g*1.15));",
+"  /* white balance: warm temp cuts blue hardest; tint moves green */",
+"  c.r*=1.0+pTemp*0.42+pTint*0.06;",
+"  c.g*=1.0-pTemp*0.08-pTint*0.20;",
+"  c.b*=1.0-pTemp*0.52+pTint*0.05;",
+"  /* dehaze: subtract the cyan water veil, gentle stretch */",
+"  vec3 veil=vec3(0.03,0.18,0.30);",
+"  float veilF=clamp(origLuma*1.6,0.0,1.0);",
+"  c=(c-veil*pDehaze*0.42*(0.30+0.70*veilF))/max(1.0-pDehaze*0.30*(0.5+0.5*veilF),0.55);",
+"  /* exposure with a soft shoulder, so lifting a dark blue frame",
+"     does not clip the blue channel and white bellies flat */",
 "  c*=pow(2.0,pExposure);",
-"  /* shadows / highlights */",
+"  c=c/(1.0+max(c-0.82,0.0)*0.9);",
+"  /* shadows: hue-preserving sqrt lift; highlights: gentle roll-off */",
 "  float l=luma(clamp(c,0.0,1.5));",
-"  float shadowMask=pow(1.0-clamp(l,0.0,1.0),2.0);",
-"  float highMask=pow(clamp(l,0.0,1.0),2.0);",
-"  c+=pShadows*0.38*shadowMask;",
-"  c+=pHighlights*0.34*highMask;",
-"  /* blacks: deepen the dark end for depth, highlights untouched */",
-"  c-=pBlacks*0.16*pow(1.0-clamp(c,vec3(0.0),vec3(1.0)),vec3(2.0));",
-"  /* contrast S-curve */",
-"  c=mix(c,c*c*(3.0-2.0*c),clamp(pContrast,0.0,1.0)*0.55);",
-"  c=(c-0.5)*(1.0+pContrast*0.45)+0.5;",
-"  /* saturation + vibrance: muted colors pop hardest; bright near-neutrals",
-"     (sand) and deep shadows are protected so they stay neutral */",
+"  if(pShadows>0.0){",
+"    float amt=pShadows*0.45*pow(1.0-clamp(l,0.0,1.0),1.6);",
+"    c=mix(c,sqrt(clamp(c,0.0,1.0)),amt);",
+"  }else if(pShadows<0.0){",
+"    c*=1.0+pShadows*0.4*pow(1.0-clamp(l,0.0,1.0),2.0);",
+"  }",
+"  l=luma(clamp(c,0.0,1.5));",
+"  if(pHighlights<0.0) c*=1.0+pHighlights*0.315*pow(clamp(l,0.0,1.0),2.0);",
+"  else if(pHighlights>0.0) c=mix(c,vec3(1.0),pHighlights*0.3*pow(clamp(l,0.0,1.0),2.0));",
+"  /* blacks: multiplicative and hue-preserving. The old subtractive",
+"     version wiped the small green/red channels of dark blue frames",
+"     to zero and left pure electric blue, darker than the original. */",
+"  l=luma(clamp(c,0.0,1.0));",
+"  c*=1.0-pBlacks*0.38*pow(1.0-l,2.0);",
+"  /* contrast: S-curve around the image median (u_pivot), not 0.5 --",
+"     a fixed mid pivot crushes dark frames toward black */",
+"  float pc=clamp(pContrast,0.0,1.0);",
+"  vec3 x=clamp(c,0.0,1.0);",
+"  vec3 sc=vec3(",
+"    x.r<u_pivot?u_pivot*pow(max(x.r,0.00001)/u_pivot,1.0+pc*0.9):1.0-(1.0-u_pivot)*pow(max(1.0-x.r,0.00001)/(1.0-u_pivot),1.0+pc*0.9),",
+"    x.g<u_pivot?u_pivot*pow(max(x.g,0.00001)/u_pivot,1.0+pc*0.9):1.0-(1.0-u_pivot)*pow(max(1.0-x.g,0.00001)/(1.0-u_pivot),1.0+pc*0.9),",
+"    x.b<u_pivot?u_pivot*pow(max(x.b,0.00001)/u_pivot,1.0+pc*0.9):1.0-(1.0-u_pivot)*pow(max(1.0-x.b,0.00001)/(1.0-u_pivot),1.0+pc*0.9));",
+"  c=mix(c,sc,pc*0.60);",
+"  c=(c-u_pivot)*(1.0+pContrast*0.22)+u_pivot;",
+"  /* saturation/vibrance: muted colors pop, neutrals protected;",
+"     negative saturation (deep-blue restraint) acts at full strength */",
 "  float g=luma(c);",
 "  float satNow=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));",
-"  float hiProtect=clamp((g-0.62)/0.38,0.0,1.0);",
-"  float shadowProtect=pow(clamp(1.0-origLuma*2.0,0.0,1.0),1.2);",
-"  float vib=1.0+pSat*(1.32-satNow*0.85)*(1.0-0.45*hiProtect)*(1.0-0.45*shadowProtect);",
+"  float hiProtect=clamp((g-0.65)/0.35,0.0,1.0);",
+"  float shadowProtect=pow(clamp(1.0-origLuma*2.4,0.0,1.0),1.2);",
+"  float vib=pSat<0.0?1.0+pSat*1.55",
+"    :1.0+pSat*(1.25-satNow*0.9)*(1.0-0.4*hiProtect)*(1.0-0.35*shadowProtect);",
 "  c=mix(vec3(g),c,vib);",
-"  /* purple guard: desaturate purple/magenta (judged on both the original",
-"     and corrected hue) plus a general shadow desaturation, so shadows go",
-"     neutral instead of purple; gentle aqua/green pull-back alongside */",
+"  /* Excess-blue pull: where blue only modestly beat green in the",
+"     original (reef/sand/subject) and red/green have neutralized,",
+"     pull leftover blue down to warm neutral. Where blue dominated",
+"     (open/deep water, b/g > ~2.4) leave the blue alone. */",
+"  float ratio=orig.b/max(orig.g,0.02);",
+"  float bPull=1.0-smoothstep(1.35,2.4,ratio);",
+"  float neutral=1.0-clamp(abs(c.r-c.g)/max(max(c.r,c.g),0.05),0.0,1.0);",
+"  float cap=max(c.r,c.g)*1.06+0.015;",
+"  c.b-=max(c.b-cap,0.0)*bPull*neutral*min(1.0,pPurple*1.25);",
+"  /* purple guard: desaturate true purple; tight red cap where the",
+"     original was blue-dominant so reds cannot run magenta there */",
 "  if(pPurple>0.001){",
 "    float pMask=max(clamp((min(c.r,c.b)-c.g)*4.0,0.0,1.0),",
 "                    clamp((min(orig.r,orig.b)-orig.g)*5.0,0.0,1.0)*0.9);",
 "    float pl=luma(clamp(c,0.0,1.0));",
-"    float pAmt=clamp(pPurple*pMask*(0.25+0.75*pow(1.0-pl,1.5)),0.0,0.85);",
-"    float sAmt=pPurple*0.40*pow(clamp(1.0-origLuma*2.2,0.0,1.0),1.2);",
-"    c=mix(c,vec3(pl),max(pAmt,sAmt));",
-"    float aMask=(c.b>c.r)?clamp((c.g-max(c.r,c.b))*3.0,0.0,1.0):0.0;",
-"    c=mix(c,vec3(luma(clamp(c,0.0,1.0))),pPurple*0.30*aMask);",
-"    /* soft cap so boosted reds cannot run away from green/blue in shadows */",
-"    float redCap=max(c.g,c.b)*1.75+0.06;",
+"    float pAmt=clamp(pPurple*pMask*(0.3+0.7*pow(1.0-pl,1.5)),0.0,0.8);",
+"    c=mix(c,vec3(pl),pAmt);",
+"    float redCap=orig.b>orig.g*1.6?c.g*1.30+0.04:max(c.g,c.b)*1.6+0.05;",
 "    if(c.r>redCap) c.r=mix(c.r,redCap+(c.r-redCap)*0.25,pPurple);",
 "  }",
-"  /* soft highlight rolloff so boosted reds don't clip harshly */",
 "  c=c/(1.0+max(c-1.0,0.0)*0.65);",
-"  /* vignette */",
 "  float d=distance(v_uv,vec2(0.5));",
-"  c*=1.0-u_vignette*smoothstep(0.42,0.86,d)*0.85;",
+"  c*=1.0-u_vignette*smoothstep(0.42,0.86,d)*0.8;",
 "  c=clamp(c,0.0,1.0);",
 "  float showOrig=max(u_original, step(v_uv.x,u_compare));",
 "  vec3 outc=mix(c,orig,showOrig);",
-"  /* Lightroom-style red mask overlay, preview only: the host forces",
-"     u_showMask to 0 for every export, and the before side stays clean */",
 "  if(u_showMask>0.5&&showOrig<0.5)",
 "    outc=mix(outc,vec3(1.0,0.10,0.06),maskM*0.62);",
 "  gl_FragColor=vec4(outc,1.0);",
-"}"].join("\n");
+"}"
+].join("\n");
 
 var gl=null, prog=null, tex=null, texMask=null, uni={}, glOK=false;
 var glMaxTex=4096, glMaxViewport=4096;
@@ -602,7 +622,7 @@ var glMaxTex=4096, glMaxViewport=4096;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
   gl.activeTexture(gl.TEXTURE0);
-  ["u_tex","u_maskTex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple","u_maskOn","u_showMask","u_subj","u_water"]
+  ["u_tex","u_maskTex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple","u_pivot","u_maskOn","u_showMask","u_subj","u_water"]
     .forEach(function(n){uni[n]=gl.getUniformLocation(prog,n)});
   glOK=true;
 })();
@@ -684,6 +704,7 @@ function render(compareOverride,forExport){
     gl.uniform1f(uni.u_original,(holdOriginal&&!forExport)?1:0);
     gl.uniform1f(uni.u_blacks,params.blacks/100);
     gl.uniform1f(uni.u_purple,params.purple/100);
+    gl.uniform1f(uni.u_pivot,tonePivot);
     gl.uniform1f(uni.u_maskOn,(maskOn&&hasMask)?1:0);
     /* red overlay is a preview aid only — never baked into an export */
     gl.uniform1f(uni.u_showMask,(showMask&&hasMask&&!exporting&&!forExport)?1:0);
@@ -692,8 +713,8 @@ function render(compareOverride,forExport){
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   }else if(ctx2d){
     var p=params;
-    var warm=Math.max(0,p.temp)/160+Math.max(0,p.red)/260;
-    ctx2d.filter="saturate("+(1+p.saturation/85+p.dehaze/220)+") contrast("+(1+p.contrast/140+p.dehaze/260+p.blacks/320)+") brightness("+(1+p.exposure/220+p.shadows/500-p.blacks/900)+") sepia("+Math.min(.65,warm)+")";
+    var warm=Math.max(0,p.temp)/240+Math.max(0,p.red)/400;
+    ctx2d.filter="saturate("+(1+p.saturation/85+p.dehaze/220)+") contrast("+(1+p.contrast/140+p.dehaze/260+p.blacks/320)+") brightness("+(1+p.exposure/150+p.shadows/500-p.blacks/1400)+") sepia("+Math.min(.45,warm)+")";
     ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);
     ctx2d.filter="none";
     if(cmp>0||holdOriginal){
@@ -1003,7 +1024,7 @@ function computeAutoMaskCanvas(){
       var center=Math.exp(-(dx*dx+dy*dy)*1.2);
       var darkAbs=1-smooth01(0.12,0.38,lum[i]);
       var s=0.34*(1-waterScore)+0.34*distScore+0.22*edgeScore+0.12*darkScore
-           +0.08*warmScore+0.16*bottomPrior+0.10*darkAbs*bottomPrior+0.05*center
+           +0.08*warmScore+0.05*bottomPrior+0.03*darkAbs*bottomPrior+0.05*center
            -0.18*waterScore-0.18*brightScore*(1-warmScore);
       score[i]=Math.min(1,Math.max(0,s));
     }
@@ -1387,15 +1408,19 @@ function analyze(apply){
   var d;
   try{d=x.getImageData(0,0,c.width,c.height).data}catch(e){return null}
   var n=d.length/4,sr=0,sg=0,sb=0,ssat=0,lums=[];
-  for(var i=0;i<d.length;i+=4){
+  /* stride-sample luminance across the WHOLE frame: taking the first
+     6000 pixels meant percentiles came from the top strip only, so
+     exposure/dehaze were set by whatever happened to be up there */
+  var lumStep=Math.max(1,Math.floor(n/6000)),px=0;
+  for(var i=0;i<d.length;i+=4,px++){
     var r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;
     sr+=r;sg+=g;sb+=b;
     ssat+=Math.max(r,g,b)-Math.min(r,g,b);
-    if(lums.length<6000)lums.push(0.2126*r+0.7152*g+0.0722*b);
+    if(px%lumStep===0)lums.push(0.2126*r+0.7152*g+0.0722*b);
   }
   var mr=sr/n,mg=sg/n,mb=sb/n,msat=ssat/n;
   lums.sort(function(a,b){return a-b});
-  var p5=lums[Math.floor(lums.length*.05)]||0, p95=lums[Math.floor(lums.length*.95)]||1;
+  var p5=lums[Math.floor(lums.length*.05)]||0, p50=lums[Math.floor(lums.length*.50)]||0, p95=lums[Math.floor(lums.length*.95)]||1;
   var meanL=0.2126*mr+0.7152*mg+0.0722*mb;
 
   $("analysis").classList.add("on");
@@ -1403,7 +1428,16 @@ function analyze(apply){
   $("barG").style.width=Math.round(mg*100)+"%";$("valG").textContent=Math.round(mg*100)+"%";
   $("barB").style.width=Math.round(mb*100)+"%";$("valB").textContent=Math.round(mb*100)+"%";
   var deficit=mg>0.02?(mg-mr)/mg:0;
+  /* blue dominance separates deep-blue scenes (blue >> green, almost
+     no red recorded: lift exposure, restrain saturation, invent
+     little red) from cyan-cast reef scenes (green close behind blue:
+     compensate red and neutralize the sand). One formula for both
+     was why edits came out electric-blue or mint-green. */
+  var blueDom=mb/Math.max(mg,0.01);
+  var deep=smooth01(1.7,3.2,blueDom);
+  tonePivot=Math.min(0.45,Math.max(0.13,p50));
   $("analysisText").textContent=
+    deep>0.6 ?"Deep blue: blue dominates green "+blueDom.toFixed(1)+"×, so almost no red was recorded. Auto lifts exposure and contrast and tames the blue instead of inventing red.":
     deficit>0.45?"Red is heavily stripped — this was shot deep, far from the subject, or both.":
     deficit>0.25?"A clear blue-green cast: reds have faded well behind green and blue.":
     deficit>0.1 ?"Mild cast — shallow water or a torch was already helping.":
@@ -1411,30 +1445,37 @@ function analyze(apply){
 
   if(!apply)return{deficit:deficit};
   function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
-  var greenExcess=mg-Math.max(mr,mb);
+  var target=0.405-deep*0.205;
+  var ev=clamp(Math.log2(Math.max(target,0.05)/Math.max(p50,0.02))+0.05,-0.25,0.88);
   params={
-    red:      Math.round(clamp(deficit*105,10,98)),
-    temp:     Math.round(clamp((mb-mr)*150,4,68)),
-    tint:     Math.round(clamp(greenExcess*110,-6,26)),
-    dehaze:   Math.round(clamp(p5*200+deficit*30,14,74)),
-    contrast: Math.round(clamp((0.84-(p95-p5))*52,14,40)),
-    saturation:Math.round(clamp((0.32-msat)*110,16,52)),
-    exposure: Math.round(clamp((0.46-meanL)*80,-18,30)),
-    shadows:  Math.round(clamp((0.32-p5)*45,0,24)),
-    highlights:Math.round(clamp((0.92-p95)*-65,-36,-6)),
-    sharpness:48,
-    vignette:12,
-    blacks:   40,
-    purple:   70,
-    depth:    Math.round(clamp(deficit*22,2,28)*2)/2
+    red:      Math.round(clamp(deficit*95,12,92)*(1-deep*0.45)),
+    temp:     Math.round(clamp((mb-mr)*105,8,66)*(1-deep*0.58)),
+    tint:     Math.round(clamp((mg-(mr+mb)/2)*120,-4,22)*(1-deep)-20*deep),
+    dehaze:   Math.round(clamp((p5-0.08)*150+deficit*20,10,58)*(1-deep*0.35)),
+    contrast: Math.round(clamp((0.86-(p95-p5))*58,14,42)),
+    saturation:Math.round(clamp(20+deficit*22-deep*70,-32,44)),
+    exposure: Math.round(ev*100),
+    shadows:  Math.round(clamp((0.30-p50)*115+4,2,34)),
+    highlights:Math.round(-clamp((p95-0.35)*60,0,30)),
+    sharpness:Math.round(46-deep*10),
+    vignette: 10,
+    blacks:   Math.round(clamp(36-deep*28-Math.max(0,0.25-meanL)*55,5,40)),
+    purple:   72,
+    depth:    Math.round(clamp(deficit*18,2,24)*2)/2
   };
   clearActivePreset();syncSliders();requestRender();
   /* one tap should make the masked look too — unless a hand-painted
      mask is already in place, which Auto fix must not overwrite */
   var masked=false;
-  if(glOK&&(!hasMask||autoLiveMask))masked=applyAutoMask({silent:true});
+  if(glOK&&(!hasMask||autoLiveMask)){
+    masked=applyAutoMask({silent:true});
+    /* a mask covering almost nothing (deep blue) or almost
+       everything is not a subject — drop it rather than let it
+       gate the correction */
+    if(masked){var cov=maskCoverage();if(cov<0.04||cov>0.65){clearMask();masked=false}}
+  }
   if(masked)maskReadyStatus("Auto fix masked the subject, so the water stays blue. Paint or erase to refine.");
-  toast("Auto fix set depth ≈ "+params.depth+" m and red restore "+params.red+"% from the recorded channels"+(masked?", and masked the subject":"")+". Nudge from there.");
+  toast(deep>0.6?"Auto fix: deep-blue lift (exposure +"+(params.exposure/100).toFixed(2)+" EV, blue tamed, little red invented)"+(masked?", subject masked":"")+". Nudge from there.":"Auto fix set depth ≈ "+params.depth+" m and red restore "+params.red+"% from the recorded channels"+(masked?", and masked the subject":"")+". Nudge from there.");
   return{deficit:deficit};
 }
 $("autoBtn").addEventListener("click",function(){
