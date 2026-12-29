@@ -11,3 +11,5 @@ Bring back the reds the ocean took.
 Live: https://sabertoothlyon.github.io/underwater/
 - Big photos (panoramas, 48 MP) are scaled to the device GPU limit for preview/export instead of failing silently
 - Auto fix tells deep-blue scenes (blue >> green, almost no red recorded) from cyan-cast reef shots: the first get an exposure/contrast lift with the blue tamed, the second get red compensation from the green channel and neutralized sand
+- Deep-blue frames where color cannot be recovered: the Deep Blue preset and Auto fix mute the cast toward near-black monochrome-blue (Blue cast mute slider) instead of inventing red
+- Export the current correction as an importable Lightroom preset (.xmp or .lrtemplate) from the Export section

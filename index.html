@@ -354,6 +354,11 @@ details.science strong{color:var(--ink)}
         <p id="exportText"></p>
         <button class="chip-btn" id="cancelExport" type="button">Cancel export</button>
       </div>
+      <div class="export-grid" style="margin-top:9px">
+        <button class="btn" id="xmpBtn" type="button">Lightroom preset (.xmp)</button>
+        <button class="btn" id="lrBtn" type="button">Lightroom (.lrtemplate)</button>
+      </div>
+      <p class="export-note">Lightroom preset downloads the current sliders (preset or Auto fix, plus your tweaks) as an importable preset — Develop &rsaquo; Presets &rsaquo; + &rsaquo; Import Presets. It approximates this editor in Lightroom terms; the subject mask and red-channel rebuild have no Lightroom equivalent, so expect close, not identical.</p>
       <p class="export-note" id="exportNote">Photos export at full resolution. The original file is never changed.</p>
     </div>
 
@@ -362,7 +367,7 @@ details.science strong{color:var(--ink)}
       <p>Water absorbs light by color. <strong>Red goes first</strong> — largely gone within about 5&nbsp;m of water between sun, subject, and camera — then orange and yellow. Blue and green travel furthest, so deep or distant shots end up blue-green and washed out, with haze eating the contrast.</p>
       <p>This tool reverses that as far as the file allows: it rebuilds the red channel from what green and blue recorded, warms white balance until sand goes back to tan, cuts the haze, deepens blacks, adds clarity, and puts the color pop back — while the Purple guard desaturates purple/magenta so shadows stay neutral instead of going purple.</p>
       <p><strong>Why masking matters:</strong> subject and water want opposite corrections. Warm the whole frame enough to fix a turtle and the water turns purple; keep the water blue and the turtle stays muted. A subject mask breaks that trade-off — full warming, red restore, and saturation inside the mask, a gentle touch outside it so the water stays blue. That's the blue-water, neutral-subject look in pro underwater edits.</p>
-      <p><strong>Honest limit:</strong> correction can only recover color that was recorded. Very deep, distant, or no-light shots may have almost no red data left — pushing Red restore further there adds noise and magenta, not real color. A torch or strobe held close puts the reds back at capture time, which no filter can fully match.</p>
+      <p><strong>Honest limit:</strong> correction can only recover color that was recorded. Very deep, distant, or no-light shots may have almost no red data left — pushing Red restore further there adds noise and magenta, not real color. A torch or strobe held close puts the reds back at capture time, which no filter can fully match. For those frames the Deep Blue preset and Auto fix mute the cast toward near-black monochrome-blue instead — more black than blue — and the Blue cast mute slider controls how far.</p>
     </details>
     <p class="privacy">Everything runs on this device — photos and video never upload anywhere.</p>
   </aside>
@@ -375,7 +380,8 @@ details.science strong{color:var(--ink)}
 <script>
 "use strict";
 /* ============================== state ============================== */
-var DEFAULTS = {red:0,temp:0,tint:0,dehaze:0,contrast:0,saturation:0,exposure:0,shadows:0,highlights:0,sharpness:0,vignette:0,depth:0,blacks:0,purple:0};
+var DEFAULTS = {red:0,temp:0,tint:0,dehaze:0,contrast:0,saturation:0,exposure:0,shadows:0,highlights:0,sharpness:0,vignette:0,depth:0,blacks:0,purple:0,mute:0};
+var activePresetName = "";   // for naming exported Lightroom presets
 var params = Object.assign({}, DEFAULTS);
 var source = null;            // {kind:'sample'|'image'|'video', el, w, h, name}
 var comparePos = 0.5;         // fraction of width showing "before" on the left
@@ -407,17 +413,17 @@ var maskHistory = [];
    restraint instead of more red. */
 var PRESETS = [
   {id:"shallow", name:"Shallow Reef", sub:"UW 01 · snorkel 3–8 m", sw:"linear-gradient(90deg,#2ee6c8,#ffd166,#ff7a59)",
-   p:{red:55,temp:42,tint:2,dehaze:34,contrast:28,saturation:34,exposure:4,shadows:8,highlights:-12,sharpness:44,vignette:10,depth:6,blacks:30,purple:62}},
-  {id:"deep", name:"Deep Blue", sub:"UW 02 · wall 15–30 m", sw:"linear-gradient(90deg,#0b4f7c,#1b8ac2,#ff7a59)",
-   p:{red:58,temp:30,tint:-12,dehaze:22,contrast:34,saturation:-6,exposure:42,shadows:26,highlights:-8,sharpness:40,vignette:14,depth:20,blacks:14,purple:75}},
+   p:{red:55,temp:42,tint:2,dehaze:34,contrast:28,saturation:34,exposure:4,shadows:8,highlights:-12,sharpness:44,vignette:10,depth:6,blacks:30,purple:62,mute:0}},
+  {id:"deep", name:"Deep Blue", sub:"UW 02 · muted, near-black", sw:"linear-gradient(90deg,#05070c,#1c2a3d,#8fa6bd)",
+   p:{red:18,temp:16,tint:-8,dehaze:16,contrast:42,saturation:-48,exposure:60,shadows:30,highlights:-10,sharpness:34,vignette:24,depth:20,blacks:42,purple:85,mute:88}},
   {id:"green", name:"Green Water", sub:"UW 03 · kelp · murky bays", sw:"linear-gradient(90deg,#1d7a5f,#7fc24d,#e8b4c8)",
-   p:{red:70,temp:50,tint:26,dehaze:40,contrast:32,saturation:36,exposure:6,shadows:10,highlights:-14,sharpness:46,vignette:12,depth:10,blacks:34,purple:70}},
+   p:{red:70,temp:50,tint:26,dehaze:40,contrast:32,saturation:36,exposure:6,shadows:10,highlights:-14,sharpness:46,vignette:12,depth:10,blacks:34,purple:70,mute:0}},
   {id:"night", name:"Night / Torch", sub:"UW 04 · torch-lit, blue kept", sw:"linear-gradient(90deg,#0a1a33,#274b73,#ffb347)",
-   p:{red:30,temp:18,tint:0,dehaze:16,contrast:38,saturation:24,exposure:-4,shadows:-6,highlights:-30,sharpness:50,vignette:34,depth:8,blacks:48,purple:55}},
+   p:{red:30,temp:18,tint:0,dehaze:16,contrast:38,saturation:24,exposure:-4,shadows:-6,highlights:-30,sharpness:50,vignette:34,depth:8,blacks:48,purple:55,mute:25}},
   {id:"gopro", name:"GoPro Wide", sub:"UW 05 · action cam punch", sw:"linear-gradient(90deg,#0e7fa8,#2ee6c8,#ffd166)",
-   p:{red:75,temp:52,tint:6,dehaze:42,contrast:34,saturation:42,exposure:6,shadows:12,highlights:-22,sharpness:58,vignette:8,depth:12,blacks:36,purple:68}},
+   p:{red:75,temp:52,tint:6,dehaze:42,contrast:34,saturation:42,exposure:6,shadows:12,highlights:-22,sharpness:58,vignette:8,depth:12,blacks:36,purple:68,mute:0}},
   {id:"auto", name:"Auto Base", sub:"UW 06 · gentle start", sw:"linear-gradient(90deg,#159b85,#ffd166,#ff7a59)",
-   p:{red:65,temp:46,tint:4,dehaze:38,contrast:30,saturation:32,exposure:8,shadows:12,highlights:-14,sharpness:46,vignette:10,depth:10,blacks:32,purple:68}}
+   p:{red:65,temp:46,tint:4,dehaze:38,contrast:30,saturation:32,exposure:8,shadows:12,highlights:-14,sharpness:46,vignette:10,depth:10,blacks:32,purple:68,mute:0}}
 ];
 
 var SLIDERS = [
@@ -427,6 +433,7 @@ var SLIDERS = [
   {key:"tint", label:"Tint", min:-100, max:100, fmt:function(v){return (v>0?"magenta ":v<0?"green ":"")+v}},
   {key:"saturation", label:"Saturation", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+v}},
   {key:"purple", label:"Purple guard", min:0, max:100, fmt:function(v){return v+"%"}},
+  {key:"mute", label:"Blue cast mute", min:0, max:100, fmt:function(v){return v+"%"}},
   {group:"Light & haze"},
   {key:"dehaze", label:"Dehaze", min:0, max:100, fmt:function(v){return v+"%"}},
   {key:"exposure", label:"Exposure", min:-100, max:100, fmt:function(v){return (v>0?"+":"")+(v/100).toFixed(2)+" EV"}},
@@ -456,7 +463,7 @@ var FRAG=[
 "uniform sampler2D u_tex;",
 "uniform sampler2D u_maskTex;",
 "uniform vec2 u_texel;",
-"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_purple,u_pivot;",
+"uniform float u_red,u_temp,u_tint,u_dehaze,u_contrast,u_sat,u_exposure,u_shadows,u_highlights,u_sharp,u_vignette,u_depth,u_compare,u_original,u_blacks,u_purple,u_pivot,u_mute;",
 "uniform float u_maskOn,u_showMask,u_subj,u_water;",
 "float luma(vec3 c){return dot(c,vec3(0.2126,0.7152,0.0722));}",
 "void main(){",
@@ -470,7 +477,7 @@ var FRAG=[
 "  float maskM=texture2D(u_maskTex,v_uv).r;",
 "  float f=mix(1.0,mix(u_water,u_subj,maskM),u_maskOn);",
 "  float pRed=u_red*f, pTemp=u_temp*f, pTint=u_tint*f, pDehaze=u_dehaze*f,",
-"        pSat=u_sat*f, pDepth=u_depth*f;",
+"        pSat=u_sat*f, pDepth=u_depth*f, pMute=clamp(u_mute*f,0.0,1.0);",
 "  float pContrast=u_contrast, pExposure=u_exposure, pShadows=u_shadows,",
 "        pHighlights=u_highlights, pBlacks=u_blacks, pPurple=clamp(u_purple,0.0,1.0);",
 "  float pSharp=u_sharp*mix(1.0,0.85+0.15*f,u_maskOn);",
@@ -561,6 +568,20 @@ var FRAG=[
 "    float redCap=orig.b>orig.g*1.6?c.g*1.30+0.04:max(c.g,c.b)*1.6+0.05;",
 "    if(c.r>redCap) c.r=mix(c.r,redCap+(c.r-redCap)*0.25,pPurple);",
 "  }",
+"  /* Blue cast mute: when almost no red/green was recorded, color",
+"     cannot be recovered -- so stop fighting the cast and mute it.",
+"     Blue-dominant pixels desaturate toward their own luminance and",
+"     the water darkens toward near-black, leaving a monochrome-blue",
+"     silhouette instead of an electric-blue frame. Subject brights",
+"     (white belly, wingtip) keep their lift. */",
+"  if(pMute>0.001){",
+"    float blueDomPix=clamp((c.b-max(c.r,c.g))*3.0,0.0,1.0);",
+"    float muteAmt=clamp(pMute*(0.45+0.55*blueDomPix),0.0,1.0)*0.88;",
+"    float ml=luma(clamp(c,0.0,1.0));",
+"    c=mix(c,vec3(ml),muteAmt);",
+"    float ml2=luma(clamp(c,0.0,1.0));",
+"    c*=1.0-pMute*0.38*blueDomPix*pow(1.0-ml2,1.5);",
+"  }",
 "  c=c/(1.0+max(c-1.0,0.0)*0.65);",
 "  float d=distance(v_uv,vec2(0.5));",
 "  c*=1.0-u_vignette*smoothstep(0.42,0.86,d)*0.8;",
@@ -622,7 +643,7 @@ var glMaxTex=4096, glMaxViewport=4096;
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
   gl.activeTexture(gl.TEXTURE0);
-  ["u_tex","u_maskTex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple","u_pivot","u_maskOn","u_showMask","u_subj","u_water"]
+  ["u_tex","u_maskTex","u_texel","u_red","u_temp","u_tint","u_dehaze","u_contrast","u_sat","u_exposure","u_shadows","u_highlights","u_sharp","u_vignette","u_depth","u_compare","u_original","u_blacks","u_purple","u_pivot","u_mute","u_maskOn","u_showMask","u_subj","u_water"]
     .forEach(function(n){uni[n]=gl.getUniformLocation(prog,n)});
   glOK=true;
 })();
@@ -705,6 +726,7 @@ function render(compareOverride,forExport){
     gl.uniform1f(uni.u_blacks,params.blacks/100);
     gl.uniform1f(uni.u_purple,params.purple/100);
     gl.uniform1f(uni.u_pivot,tonePivot);
+    gl.uniform1f(uni.u_mute,(params.mute||0)/100);
     gl.uniform1f(uni.u_maskOn,(maskOn&&hasMask)?1:0);
     /* red overlay is a preview aid only — never baked into an export */
     gl.uniform1f(uni.u_showMask,(showMask&&hasMask&&!exporting&&!forExport)?1:0);
@@ -714,7 +736,7 @@ function render(compareOverride,forExport){
   }else if(ctx2d){
     var p=params;
     var warm=Math.max(0,p.temp)/240+Math.max(0,p.red)/400;
-    ctx2d.filter="saturate("+(1+p.saturation/85+p.dehaze/220)+") contrast("+(1+p.contrast/140+p.dehaze/260+p.blacks/320)+") brightness("+(1+p.exposure/150+p.shadows/500-p.blacks/1400)+") sepia("+Math.min(.45,warm)+")";
+    ctx2d.filter="saturate("+Math.max(0.05,1+p.saturation/85+p.dehaze/220-(p.mute||0)/130)+") contrast("+(1+p.contrast/140+p.dehaze/260+p.blacks/320)+") brightness("+(1+p.exposure/150+p.shadows/500-p.blacks/1400)+") sepia("+Math.min(.45,warm)+")";
     ctx2d.drawImage(source.el,0,0,canvas.width,canvas.height);
     ctx2d.filter="none";
     if(cmp>0||holdOriginal){
@@ -933,11 +955,13 @@ function syncDepth(){
            "Very little red was recorded at this depth — expect a moodier, bluer result no matter what. A torch close to the subject helps more than any slider.";
 }
 function clearActivePreset(){
+  activePresetName="";
   document.querySelectorAll(".preset.active").forEach(function(el){el.classList.remove("active")});
 }
 function applyPreset(pr){
-  params=Object.assign({},pr.p);
+  params=Object.assign({},DEFAULTS,pr.p);
   clearActivePreset();
+  activePresetName=pr.name;
   var el=document.querySelector('.preset[data-id="'+pr.id+'"]');
   if(el)el.classList.add("active");
   syncSliders();requestRender();
@@ -1437,7 +1461,7 @@ function analyze(apply){
   var deep=smooth01(1.7,3.2,blueDom);
   tonePivot=Math.min(0.45,Math.max(0.13,p50));
   $("analysisText").textContent=
-    deep>0.6 ?"Deep blue: blue dominates green "+blueDom.toFixed(1)+"×, so almost no red was recorded. Auto lifts exposure and contrast and tames the blue instead of inventing red.":
+    deep>0.6 ?"Deep blue: blue dominates green "+blueDom.toFixed(1)+"×, so almost no red was recorded and color cannot be recovered. Auto mutes the cast toward near-black monochrome-blue and lifts the silhouette instead of inventing red.":
     deficit>0.45?"Red is heavily stripped — this was shot deep, far from the subject, or both.":
     deficit>0.25?"A clear blue-green cast: reds have faded well behind green and blue.":
     deficit>0.1 ?"Mild cast — shallow water or a torch was already helping.":
@@ -1445,7 +1469,7 @@ function analyze(apply){
 
   if(!apply)return{deficit:deficit};
   function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
-  var target=0.405-deep*0.205;
+  var target=0.405-deep*0.26;
   var ev=clamp(Math.log2(Math.max(target,0.05)/Math.max(p50,0.02))+0.05,-0.25,0.88);
   params={
     red:      Math.round(clamp(deficit*95,12,92)*(1-deep*0.45)),
@@ -1453,17 +1477,18 @@ function analyze(apply){
     tint:     Math.round(clamp((mg-(mr+mb)/2)*120,-4,22)*(1-deep)-20*deep),
     dehaze:   Math.round(clamp((p5-0.08)*150+deficit*20,10,58)*(1-deep*0.35)),
     contrast: Math.round(clamp((0.86-(p95-p5))*58,14,42)),
-    saturation:Math.round(clamp(20+deficit*22-deep*70,-32,44)),
+    saturation:Math.round(clamp(20+deficit*22-deep*95,-55,44)),
     exposure: Math.round(ev*100),
     shadows:  Math.round(clamp((0.30-p50)*115+4,2,34)),
     highlights:Math.round(-clamp((p95-0.35)*60,0,30)),
     sharpness:Math.round(46-deep*10),
     vignette: 10,
-    blacks:   Math.round(clamp(36-deep*28-Math.max(0,0.25-meanL)*55,5,40)),
-    purple:   72,
+    blacks:   Math.round(clamp(36+deep*14-Math.max(0,0.25-meanL)*30,5,52)),
+    purple:   Math.round(72+deep*16),
+    mute:     Math.round(deep*88),
     depth:    Math.round(clamp(deficit*18,2,24)*2)/2
   };
-  clearActivePreset();syncSliders();requestRender();
+  clearActivePreset();activePresetName="Auto fix";syncSliders();requestRender();
   /* one tap should make the masked look too — unless a hand-painted
      mask is already in place, which Auto fix must not overwrite */
   var masked=false;
@@ -1475,7 +1500,7 @@ function analyze(apply){
     if(masked){var cov=maskCoverage();if(cov<0.04||cov>0.65){clearMask();masked=false}}
   }
   if(masked)maskReadyStatus("Auto fix masked the subject, so the water stays blue. Paint or erase to refine.");
-  toast(deep>0.6?"Auto fix: deep-blue lift (exposure +"+(params.exposure/100).toFixed(2)+" EV, blue tamed, little red invented)"+(masked?", subject masked":"")+". Nudge from there.":"Auto fix set depth ≈ "+params.depth+" m and red restore "+params.red+"% from the recorded channels"+(masked?", and masked the subject":"")+". Nudge from there.");
+  toast(deep>0.6?"Auto fix: deep-blue mute (cast muted "+params.mute+"% toward near-black, exposure +"+(params.exposure/100).toFixed(2)+" EV, blue tamed, little red invented)"+(masked?", subject masked":"")+". Nudge from there.":"Auto fix set depth ≈ "+params.depth+" m and red restore "+params.red+"% from the recorded channels"+(masked?", and masked the subject":"")+". Nudge from there.");
   return{deficit:deficit};
 }
 $("autoBtn").addEventListener("click",function(){
@@ -1622,6 +1647,130 @@ $("cancelExport").addEventListener("click",function(){
   exportCancelled=true;video.pause();
   if(recorder&&recorder.state!=="inactive")try{recorder.stop()}catch(e){}
 });
+
+/* ============================== Lightroom preset export ==============================
+   Andy asked for the Lightroom actions too: download the current
+   correction (preset, Auto fix, or hand-tweaked sliders) as an
+   importable Lightroom preset. Mapping is calibrated against the
+   UW v6 preset set this editor's presets were matched to. Honest
+   limits: Lightroom has no red-channel rebuild and no subject mask,
+   so Red restore becomes warm WB + red/orange HSL, Purple guard
+   becomes purple/magenta HSL desaturation, and Blue cast mute
+   becomes blue/aqua HSL desaturation + darker blue luminance +
+   lower vibrance/saturation. Close, not identical. */
+function lrClamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function lrRound(v){return Math.round(v)}
+function lrSigned(v){return (v>0?"+":"")+v}
+function lightroomSettings(){
+  var p=params, mute=p.mute||0;
+  /* [crs key, value, format] format: int | signed | ev | str */
+  return [
+    ["WhiteBalance","Custom","str"],
+    ["Temperature",lrRound(lrClamp(5500+p.temp*36+p.red*5+p.depth*18-mute*10,2000,12000)),"int"],
+    ["Tint",lrRound(lrClamp(p.tint*0.55+8-mute*0.05,-150,150)),"signed"],
+    ["Exposure2012",lrClamp(p.exposure/100,-5,5),"ev"],
+    ["Contrast2012",lrRound(lrClamp(p.contrast*1.15,-100,100)),"signed"],
+    ["Highlights2012",lrRound(lrClamp(p.highlights*1.4,-100,100)),"signed"],
+    ["Shadows2012",lrRound(lrClamp(p.shadows*0.9,-100,100)),"signed"],
+    ["Whites2012",lrRound(lrClamp(10+p.contrast*0.25+p.highlights*0.2,-100,100)),"signed"],
+    ["Blacks2012",lrRound(lrClamp(-p.blacks*1.1,-100,100)),"signed"],
+    ["Texture",lrRound(lrClamp(p.sharpness*0.3-mute*0.1,-100,100)),"signed"],
+    ["Clarity2012",lrRound(lrClamp(p.sharpness*0.8,-100,100)),"signed"],
+    ["Dehaze",lrRound(lrClamp(p.dehaze*0.85,-100,100)),"signed"],
+    ["Vibrance",lrRound(lrClamp(p.saturation*0.95+p.red*0.18-mute*0.35,-100,100)),"signed"],
+    ["Saturation",lrRound(lrClamp(p.saturation*0.55+p.red*0.05-mute*0.30,-100,100)),"signed"],
+    ["SaturationAdjustmentRed",lrRound(lrClamp(p.red*0.85-mute*0.45,-100,100)),"signed"],
+    ["SaturationAdjustmentOrange",lrRound(lrClamp(p.red*0.62-mute*0.40,-100,100)),"signed"],
+    ["SaturationAdjustmentYellow",lrRound(lrClamp(p.red*0.25+p.saturation*0.10-mute*0.35,-100,100)),"signed"],
+    ["SaturationAdjustmentGreen",lrRound(lrClamp(-15-p.purple*0.15-mute*0.30,-100,100)),"signed"],
+    ["SaturationAdjustmentAqua",lrRound(lrClamp(-25-p.purple*0.25-mute*0.55,-100,100)),"signed"],
+    ["SaturationAdjustmentBlue",lrRound(lrClamp(-30-p.purple*0.30-mute*0.65,-100,100)),"signed"],
+    ["SaturationAdjustmentPurple",lrRound(lrClamp(-p.purple*0.65,-100,100)),"signed"],
+    ["SaturationAdjustmentMagenta",lrRound(lrClamp(-p.purple*0.60,-100,100)),"signed"],
+    ["LuminanceAdjustmentRed",lrRound(lrClamp(p.red*0.15-mute*0.10,-100,100)),"signed"],
+    ["LuminanceAdjustmentAqua",lrRound(lrClamp(-5-mute*0.15,-100,100)),"signed"],
+    ["LuminanceAdjustmentBlue",lrRound(lrClamp(-8-mute*0.25,-100,100)),"signed"],
+    ["Sharpness",lrRound(lrClamp(40+p.sharpness*0.6,0,150)),"int"],
+    ["SharpenRadius",1.0,"radius"],
+    ["SharpenDetail",35,"int"],
+    ["LuminanceSmoothing",lrRound(lrClamp(10+mute*0.15,0,100)),"int"],
+    ["ColorNoiseReduction",lrRound(lrClamp(25+mute*0.20,0,100)),"int"],
+    ["PostCropVignetteAmount",lrRound(lrClamp(-p.vignette*1.6,-100,0)),"signed"],
+    ["PostCropVignetteMidpoint",45,"int"],
+    ["PostCropVignetteFeather",60,"int"],
+    ["PostCropVignetteRoundness",0,"int"],
+    ["PostCropVignetteStyle",1,"int"]
+  ];
+}
+function lrPresetName(){
+  return "Underwater Fix - "+(activePresetName||baseName());
+}
+function lrUuid(){
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(ch){
+    var r=Math.random()*16|0, v=ch==="x"?r:(r&0x3|0x8);
+    return v.toString(16).toUpperCase();
+  });
+}
+function xmlEsc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function lrValueText(v,fmt){
+  if(fmt==="signed")return lrSigned(v);
+  if(fmt==="ev")return (v>0?"+":"")+v.toFixed(2);
+  if(fmt==="radius")return "+"+v.toFixed(1);
+  return String(v);
+}
+function buildXmp(){
+  var name=lrPresetName(), lines=[];
+  lines.push('<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 5.6-c140 79.160451, 2017/05/06-01:08:21        ">');
+  lines.push(' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">');
+  lines.push('  <rdf:Description rdf:about=""');
+  lines.push('    xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"');
+  lines.push('    crs:Version="15.3"');
+  lines.push('    crs:ProcessVersion="15.4"');
+  lightroomSettings().forEach(function(s){
+    lines.push('    crs:'+s[0]+'="'+xmlEsc(lrValueText(s[1],s[2]))+'"');
+  });
+  lines.push('    crs:ConvertToGrayscale="False"');
+  lines.push('    crs:UUID="'+lrUuid()+'"');
+  lines.push('    crs:HasSettings="True"');
+  lines.push('    crs:PresetType="Normal">');
+  lines.push('   <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">'+xmlEsc(name)+'</rdf:li></rdf:Alt></crs:Name>');
+  lines.push('   <crs:Group><rdf:Alt><rdf:li xml:lang="x-default">Underwater Fix</rdf:li></rdf:Alt></crs:Group>');
+  lines.push('  </rdf:Description>');
+  lines.push(' </rdf:RDF>');
+  lines.push('</x:xmpmeta>');
+  return lines.join("\n")+"\n";
+}
+function buildLrtemplate(){
+  var name=lrPresetName(), uuid=lrUuid(), lines=[];
+  function luaStr(t){return '"'+String(t).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"'}
+  lines.push("s = {");
+  lines.push("\tid = "+luaStr(uuid)+",");
+  lines.push("\tinternalName = "+luaStr(name)+",");
+  lines.push("\ttitle = "+luaStr(name)+",");
+  lines.push('\ttype = "Develop",');
+  lines.push("\tvalue = {");
+  lines.push("\t\tsettings = {");
+  lightroomSettings().forEach(function(s){
+    var v=s[2]==="str"?luaStr(s[1]):(s[2]==="ev"||s[2]==="radius"?Number(s[1]).toFixed(2):String(s[1]));
+    lines.push("\t\t\t"+s[0]+" = "+v+",");
+  });
+  lines.push("\t\t\tConvertToGrayscale = false,");
+  lines.push("\t\t},");
+  lines.push("\t\tuuid = "+luaStr(uuid)+",");
+  lines.push("\t},");
+  lines.push("\tversion = 0,");
+  lines.push("}");
+  return lines.join("\n")+"\n";
+}
+function exportLightroom(kind){
+  var isXmp=kind==="xmp";
+  var text=isXmp?buildXmp():buildLrtemplate();
+  var blob=new Blob([text],{type:isXmp?"application/rdf+xml":"text/plain"});
+  download(blob,lrPresetName().replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-")+(isXmp?".xmp":".lrtemplate"));
+  toast("Lightroom preset saved — import it under Develop > Presets > + > Import Presets. It approximates the current sliders; mask and red rebuild have no Lightroom equivalent.");
+}
+$("xmpBtn").addEventListener("click",function(){exportLightroom("xmp")});
+$("lrBtn").addEventListener("click",function(){exportLightroom("lrtemplate")});
 
 /* ============================== init ============================== */
 loadSample();
