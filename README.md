@@ -9,3 +9,4 @@ Bring back the reds the ocean took.
 - Before/after and split comparison, fine-tune like a dive light
 
 Live: https://sabertoothlyon.github.io/underwater/
+- Big photos (panoramas, 48 MP) are scaled to the device GPU limit for preview/export instead of failing silently

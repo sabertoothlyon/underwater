@@ -554,15 +554,33 @@ var FRAG=[
 "}"].join("\n");
 
 var gl=null, prog=null, tex=null, texMask=null, uni={}, glOK=false;
+var glMaxTex=4096, glMaxViewport=4096;
 (function initGL(){
   var test=document.createElement("canvas");
   var tctx=test.getContext("webgl")||test.getContext("experimental-webgl");
   if(!tctx) return;
+  /* Some mobile GPUs have no highp in fragment shaders; asking for it
+     fails the compile. Use mediump there instead of dying. */
+  var prec="highp";
+  try{
+    var pf=tctx.getShaderPrecisionFormat(tctx.FRAGMENT_SHADER,tctx.HIGH_FLOAT);
+    if(!pf||pf.precision<1) prec="mediump";
+  }catch(e){ prec="mediump"; }
+  var fragSrc=FRAG.replace("precision highp float;","precision "+prec+" float;");
+  /* Test-compile on the throwaway context FIRST. Once the real canvas
+     holds a WebGL context it can never give a 2D context, so a shader
+     failure after that point used to leave a permanently blank canvas
+     with no fallback. */
+  function tryShader(ctx,type,src){var sh=ctx.createShader(type);ctx.shaderSource(sh,src);ctx.compileShader(sh);
+    if(!ctx.getShaderParameter(sh,ctx.COMPILE_STATUS)){console.error(ctx.getShaderInfoLog(sh));return null}return sh}
+  if(!tryShader(tctx,tctx.VERTEX_SHADER,VERT)||!tryShader(tctx,tctx.FRAGMENT_SHADER,fragSrc)) return;
   gl=canvas.getContext("webgl",{preserveDrawingBuffer:true,antialias:false})||canvas.getContext("experimental-webgl",{preserveDrawingBuffer:true});
   if(!gl) return;
-  function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null}return s}
-  var vs=shader(gl.VERTEX_SHADER,VERT), fs=shader(gl.FRAGMENT_SHADER,FRAG);
+  glMaxTex=gl.getParameter(gl.MAX_TEXTURE_SIZE)||4096;
+  var vp=gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  if(vp) glMaxViewport=Math.min(vp[0],vp[1]);
+  function shader(type,src){return tryShader(gl,type,src)}
+  var vs=shader(gl.VERTEX_SHADER,VERT), fs=shader(gl.FRAGMENT_SHADER,fragSrc);
   if(!vs||!fs){gl=null;return}
   prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl=null;return}
@@ -592,12 +610,35 @@ var gl=null, prog=null, tex=null, texMask=null, uni={}, glOK=false;
 var ctx2d = glOK ? null : canvas.getContext("2d");
 if(!glOK) setTimeout(function(){toast("WebGL isn't available here, so a simpler correction is being used.",true)},600);
 
-function uploadTexture(){
+var texCanvas=document.createElement("canvas");
+/* Upload the source, scaled to what this GPU can actually hold.
+   texImage2D with an image wider than MAX_TEXTURE_SIZE (8192 on many
+   phones, 4096 on older ones) fails SILENTLY -- no exception, just a
+   GL error -- and leaves the PREVIOUS texture bound, so opening a
+   big photo showed the sample reef (or the last photo) under the new
+   filename. Scaling through a canvas first, and checking getError,
+   keeps the preview honest at any photo size. Preview only needs
+   ~2048px; export passes its full output size as the limit. */
+function uploadTexture(limit){
   if(!glOK||!source) return;
+  limit=Math.min(limit||2048,glMaxTex);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D,tex);
-  try{ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source.el); }
-  catch(e){ /* video frame not ready yet */ }
+  var el=source.el;
+  try{
+    if(Math.max(source.w,source.h)>limit){
+      var sc=limit/Math.max(source.w,source.h);
+      texCanvas.width=Math.max(2,Math.round(source.w*sc));
+      texCanvas.height=Math.max(2,Math.round(source.h*sc));
+      texCanvas.getContext("2d").drawImage(source.el,0,0,texCanvas.width,texCanvas.height);
+      el=texCanvas;
+    }
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,el);
+    if(gl.getError()!==gl.NO_ERROR) throw new Error("texture upload rejected");
+  }catch(e){
+    if(limit>512) uploadTexture(Math.floor(limit/2));
+    /* else: video frame not ready yet; next frame retries */
+  }
 }
 function uploadMaskTexture(){
   if(!glOK) return;
@@ -640,7 +681,7 @@ function render(compareOverride,forExport){
     gl.uniform1f(uni.u_vignette,params.vignette/100);
     gl.uniform1f(uni.u_depth,1-Math.exp(-params.depth/13));
     gl.uniform1f(uni.u_compare,cmp);
-    gl.uniform1f(uni.u_original,holdOriginal?1:0);
+    gl.uniform1f(uni.u_original,(holdOriginal&&!forExport)?1:0);
     gl.uniform1f(uni.u_blacks,params.blacks/100);
     gl.uniform1f(uni.u_purple,params.purple/100);
     gl.uniform1f(uni.u_maskOn,(maskOn&&hasMask)?1:0);
@@ -1217,7 +1258,7 @@ function setSource(src){
   $("videoExport").style.display=src.kind==="video"?"grid":"none";
   $("exportNote").textContent=src.kind==="video"
     ? "Video exports by replaying it through the correction in real time, so a 1-minute clip takes about a minute. An auto mask keeps tracking during export; a painted mask stays fixed. Format depends on your browser (MP4 where supported, otherwise WebM); audio is kept when the browser allows it."
-    : "Photos export at full resolution ("+src.w+"×"+src.h+"), subject mask included when Mask is on (the red overlay never is). The original file is never changed.";
+    : (function(){var d=exportDims();return "Photos export at "+(d.scale<1?d.w+"×"+d.h+" on this device (GPU limit; original is "+src.w+"×"+src.h+")":"full resolution ("+src.w+"×"+src.h+")")+", subject mask included when Mask is on (the red overlay never is). The original file is never changed.";})();
   analyze(false);
   requestRender();
 }
@@ -1446,22 +1487,38 @@ function baseName(){
   var n=(source&&source.name)||"underwater";
   return n.replace(/\.[^.]+$/,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,60)||"underwater";
 }
+function exportDims(){
+  /* Full resolution, but never past what this GPU/browser can render:
+     edge capped by texture + viewport limits, total pixels capped so
+     a huge panorama cannot allocate a canvas big enough to crash the
+     tab on a phone. */
+  var MAX=glOK?Math.min(8000,glMaxTex,glMaxViewport):8000;
+  var scale=Math.min(1,MAX/Math.max(source.w,source.h));
+  var px=source.w*source.h*scale*scale;
+  if(px>33000000) scale*=Math.sqrt(33000000/px);
+  return{w:Math.max(2,Math.round(source.w*scale)),h:Math.max(2,Math.round(source.h*scale)),scale:scale};
+}
 function exportPhoto(format){
-  if(!source||source.kind==="video")return;
+  if(!source||source.kind==="video"||exporting)return;
   var prevW=canvas.width,prevH=canvas.height;
-  var MAX=8000,scale=Math.min(1,MAX/Math.max(source.w,source.h));
-  canvas.width=Math.round(source.w*scale);canvas.height=Math.round(source.h*scale);
-  if(glOK)uploadTexture();
+  var dims=exportDims(),scale=dims.scale;
+  canvas.width=dims.w;canvas.height=dims.h;
+  if(glOK)uploadTexture(Math.max(dims.w,dims.h));
   var wasHold=holdOriginal;holdOriginal=false;
+  exporting=true; /* blocks the rAF loop repainting the split view mid-export */
   render(0,true); /* full-res, mask applied, red overlay suppressed */
+  /* The GL drawing buffer can be silently clamped below the canvas
+     size (total-pixel caps); report what will actually be saved. */
+  var outW=glOK?gl.drawingBufferWidth:dims.w, outH=glOK?gl.drawingBufferHeight:dims.h;
   holdOriginal=wasHold;
   canvas.toBlob(function(blob){
+    exporting=false;
     canvas.width=prevW;canvas.height=prevH;
     if(glOK)uploadTexture();
     requestRender();
     if(!blob){toast("Export failed — the image may be too large for this device. Try a smaller copy.",true);return}
     download(blob,baseName()+"-fixed."+(format==="image/png"?"png":"jpg"));
-    toast("Saved at "+Math.round(source.w*scale)+"×"+Math.round(source.h*scale)+" — check your downloads.");
+    toast("Saved at "+outW+"×"+outH+(outW<source.w?" (scaled to this device\u2019s GPU limit)":"")+" — check your downloads.");
   },format,0.94);
 }
 $("jpgBtn").addEventListener("click",function(){exportPhoto("image/jpeg")});
@@ -1478,7 +1535,7 @@ $("videoBtn").addEventListener("click",function(){
   if(!mime){toast("No supported video recording format in this browser.",true);return}
   var isMp4=mime.indexOf("mp4")>-1;
   var prevW=canvas.width,prevH=canvas.height;
-  setCanvasSize(1920);uploadTexture();render(0,true);
+  setCanvasSize(1920);uploadTexture(1920);render(0,true);
   var stream=canvas.captureStream(30);
   var audioKept=false;
   try{
